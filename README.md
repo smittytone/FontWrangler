@@ -1,23 +1,23 @@
-# Fontismo 2.2.0 #
+# Fontismo 2.2.1
 
 *Fontismo* provides a means to install a selection of OpenType (`.otf`) and TrueType (`.ttf`) files on an iPad or iPhone. It requires iOS 13.0 or above.
 
 ![Fontismo App Store QR Code](qr-code.jpg)
 
-## Usage ##
+## Usage
 
 Please see [this page](https://smittytone.net/fontismo/index.html).
 
 **Note** If you remove *Fontismo* from your iPad, all of the fonts installed by it will be removed by iOS.
 
-## Compiling This App ##
+## Compiling This App
 
 This repo contains the Fontismo source code only. It does not contain assets required to complete the build, or to allow the app to function fully.
 
-## Release Notes ##
+## Release Notes
 
 Please see [CHANGELOG.md](CHANGELOG.md)
 
-## Copyright ##
+## Copyright
 
-*Fontismo* is copyright &copy; 2025, Tony Smith.<br />The source code is available under the [MIT licence](LICENSE.md). Visual assets are not included under this licence.
+*Fontismo* is copyright &copy; 2026, Tony Smith.<br />The source code is available under the [MIT licence](LICENSE.md). Visual assets are not included under this licence.
