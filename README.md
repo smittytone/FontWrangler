@@ -21,3 +21,5 @@ Please see [CHANGELOG.md](CHANGELOG.md)
 ## Copyright
 
 *Fontismo* is copyright &copy; 2026, Tony Smith.<br />The source code is available under the [MIT licence](LICENSE.md). Visual assets are not included under this licence.
+
+_AI was not used in the development of this software. This is a statement of plain fact, not of policy. AI tools may be used in future._
