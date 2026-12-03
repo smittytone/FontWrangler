@@ -1,8 +1,8 @@
 ## Release Notes ##
 
 - 2.3.0 *Unreleased*
-    - Adjustments for iOS 27.
     - **Breaking Change** The minimum supported iOS is now 17.x.
+    - Adjustments for iOS 27.
 - *28 September 2025*
     - Initial support for iOS 26.
     - Add Search bar to filter typefaces by name.
