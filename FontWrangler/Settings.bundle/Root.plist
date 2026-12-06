@@ -86,7 +86,7 @@
 			<key>Title</key>
 			<string>Licences</string>
 			<key>FooterText</key>
-			<string>The fonts provided through this app are issued under either one or more of the above licences. Please see ‘Open Font Licence’, ‘Apache Licence’, ‘MIT Licence’ and ‘Bitstream Vera Licence’ above, for the terms of these licences. See ‘Typeface Designers’ to learn under which licence(s) a font is made available.</string>
+			<string>The fonts provided through this app are issued under one or more of the above licences. Please see ‘Open Font Licence’, ‘Apache Licence’, ‘MIT Licence’ and ‘Bitstream Vera Licence’ above, for the terms of these licences. See ‘Typeface Designers’ to learn under which licence(s) a font is made available.</string>
 		</dict>
 		<dict>
 			<key>Type</key>
