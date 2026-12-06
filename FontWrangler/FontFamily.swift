@@ -31,24 +31,24 @@ class FontFamily {
 
     // MARK: Public Properties
 
-    var tag: String = ""                        // The family's asset catalog tag
-    var name: String = ""                       // Family name, taken from the asset catalog tag
-    var fontsAreDownloaded: Bool = false        // Are all the family's fonts downloaded?
-    var fontsAreInstalled: Bool = false         // Are all the family's fonts installed?
-    var fontIndices: [Int]? = nil               // Array of the indices within the main fonts array
-                                                // of the member fonts of this family
-    var progress: Progress? = nil               // Progress instances used during font installation
-    var timer: Timer? = nil                     // Timer instance used to timeout installation
+    var tag: String                     = ""             // The family's asset catalog tag
+    var name: String                    = ""             // Family name, taken from the asset catalog tag
+    var fontsAreDownloaded: Bool        = false          // Are all the family's fonts downloaded?
+    var fontsAreInstalled: Bool         = false          // Are all the family's fonts installed?
+    var fontIndices: [Int]?             = nil            // Array of the indices within the main fonts array
+                                                         // of the member fonts of this family
+    var progress: Progress?             = nil            // Progress instances used during font installation
+    var timer: Timer?                   = nil            // Timer instance used to timeout installation
     // FROM 1.2.0
-    var isNew: Bool = false
+    var isNew: Bool                     = false
     // FROM 2.0.0
-    var isSerif: Bool = true                    // Does the family have serifs?
-    var style: FontFamilyStyle = .unknown       // The family's Fontismo style: classic, headline, decorative
-    var creator: String = ""
-    var isNerdFont: Bool = false                // Does the family comprise nerd fonts
+    var isSerif: Bool                   = true           // Does the family have serifs?
+    var style: FontFamilyStyle          = .unknown       // The family's Fontismo style: classic, headline, decorative
+    var creator: String                 = ""
+    var isNerdFont: Bool                = false          // Does the family comprise nerd fonts
 
 
     // MARK: Private Properties
-    private var version: String = "1.0.0"       // Record version number - used to check for fields added later
-                                                // NOTE This is NOT the app version number
+    private var version: String         = "1.0.0"        // Record version number - used to check for fields added later
+                                                         // NOTE This is NOT the app version number
 }

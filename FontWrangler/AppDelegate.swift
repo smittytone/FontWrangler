@@ -23,7 +23,7 @@ class AppDelegate: UIResponder,
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
 
         // Set data for app settings bundle
-        let defaults: UserDefaults = UserDefaults.standard
+        let defaults = UserDefaults.standard
 
         // The app version
         defaults.set(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String,

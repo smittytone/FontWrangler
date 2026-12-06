@@ -54,13 +54,12 @@ extension MasterViewController {
         
         if indexPath.row == 999 {
             // Show the header cell
-            let cell: UITableViewCell = tableView.dequeueReusableCell(withIdentifier: "header.cell", for: indexPath)
+            let cell = tableView.dequeueReusableCell(withIdentifier: "header.cell", for: indexPath)
             return cell
         } else {
             // Show a font cell
-            let cell: FontWranglerFontListTableViewCell = tableView.dequeueReusableCell(withIdentifier: "custom.cell",
-                                                                                        for: indexPath) as! FontWranglerFontListTableViewCell
-            
+            let cell = tableView.dequeueReusableCell(withIdentifier: "custom.cell", for: indexPath) as! FontWranglerFontListTableViewCell
+
             // Get the referenced family and use its name
             // NOTE Name is already human-readable
             let family = self.displayFamilies[indexPath.row]
@@ -72,7 +71,7 @@ extension MasterViewController {
                 //            tinted when full screen on iPad on 26+
                 let labelString = NSMutableAttributedString(string: family.name + (family.isNerdFont ? " Nerd Font " : " "),
                                                             attributes: [.foregroundColor: UIColor.label])
-                let imageAttachment: NSTextAttachment = NSTextAttachment()
+                let imageAttachment = NSTextAttachment()
                 if let sealImage = UIImage(systemName: "checkmark.seal.fill") {
                     imageAttachment.image = sealImage.withTintColor(UIColor.systemBlue)
                     let imageString = NSAttributedString(attachment: imageAttachment)
@@ -91,8 +90,8 @@ extension MasterViewController {
                 // Set the accessory view
                 if family.fontsAreInstalled {
                     // Add a circled tick as the accessory if the font is installed
-                    if let accessoryImage: UIImage = UIImage(systemName: "checkmark.circle.fill") {
-                        let accessoryView: UIImageView = UIImageView(frame: CGRect(x: 0.0, y: 0.0, width: 24.0, height: 24.0))
+                    if let accessoryImage = UIImage(systemName: "checkmark.circle.fill") {
+                        let accessoryView = UIImageView(frame: CGRect(x: 0.0, y: 0.0, width: 24.0, height: 24.0))
                         accessoryView.image = accessoryImage
                         accessoryView.contentMode = .scaleToFill
                         cell.accessoryView = accessoryView
@@ -104,16 +103,16 @@ extension MasterViewController {
                     if family.progress != nil {
                         // FROM 2.0.0
                         // Set an activity indicator as the cell's accessory view
-                        let accessoryView: UIActivityIndicatorView = UIActivityIndicatorView(frame: CGRect(x: 0.0, y: 0.0, width: 24.0, height: 24.0))
+                        let accessoryView = UIActivityIndicatorView(frame: CGRect(x: 0.0, y: 0.0, width: 24.0, height: 24.0))
                         accessoryView.color = UIColor.systemBlue
                         accessoryView.style = .medium
                         accessoryView.contentMode = .scaleToFill
                         accessoryView.startAnimating()
                         cell.accessoryView = accessoryView
-                    } else if let accessoryImage: UIImage = UIImage(named: "spacer") {
+                    } else if let accessoryImage = UIImage(named: "spacer") {
                         // The family's not being downloaded, so just place the space image
                         // to maintain the size
-                        let accessoryView: UIImageView = UIImageView(frame: CGRect(x: 0.0, y: 0.0, width: 24.0, height: 24.0))
+                        let accessoryView = UIImageView(frame: CGRect(x: 0.0, y: 0.0, width: 24.0, height: 24.0))
                         accessoryView.image = accessoryImage
                         cell.accessoryView = accessoryView
                     } else {
@@ -121,20 +120,6 @@ extension MasterViewController {
                         cell.accessoryView = nil
                     }
                 }
-                
-                // Show and animate the Activity Indicator during downloads
-                // UNUSED FROM 2.0.0
-                /*
-                if family.progress != nil {
-                    if !cell.downloadProgressView.isAnimating {
-                        cell.downloadProgressView!.startAnimating()
-                    }
-                } else {
-                    if cell.downloadProgressView.isAnimating {
-                        cell.downloadProgressView!.stopAnimating()
-                    }
-                }
-                */
             } else {
                 // Display a default font count, but this should never be seen
                 cell.fontCountLabel.text = "No fonts"
@@ -159,19 +144,19 @@ extension MasterViewController {
 
         var config: UISwipeActionsConfiguration? = nil
         var actions = [UIContextualAction]()
-        var action: UIContextualAction = UIContextualAction(style: .destructive, title: "") { (theAction, theView, handler) in
+        var action = UIContextualAction(style: .destructive, title: "") { (theAction, theView, handler) in
             // FROM 2.0.0
-            var fontsNotShownCount: Int = 0
+            var fontsNotShownCount = 0
             if self.families.count != self.displayFamilies.count {
                 // What's show is not the full selection
                 fontsNotShownCount = self.families.count - self.displayFamilies.count
             }
 
-            var alertMessage: String
+            let alertMessage: String
             if fontsNotShownCount == 0 {
                 alertMessage = "Tap OK to uninstall all of your installed typefaces, or tap Cancel to keep them. You can reinstall typefaces at any time."
             } else {
-                let delta: String = fontsNotShownCount == 1 ? "is" : "are"
+                let delta = fontsNotShownCount == 1 ? "is" : "are"
                 alertMessage = "Tap OK to uninstall all of your installed typefaces, including \(fontsNotShownCount) that \(delta) hidden from this list by filters, or tap Cancel to keep them. You can reinstall these typefaces at any time."
             }
 
@@ -238,7 +223,7 @@ extension MasterViewController {
         var action: UIContextualAction
 
         // Get the referenced family
-        let family: FontFamily = self.displayFamilies[indexPath.row]
+        let family = self.displayFamilies[indexPath.row]
 
         // Show the controls only if we're not already downloading
         if family.progress == nil {
@@ -303,7 +288,7 @@ extension MasterViewController {
         // Iterate over the list of families. Check if it is one of the selected
         // family classess. If so set a flag.
         for family in self.families {
-            var includeFamily: Bool = false
+            var includeFamily = false
             for viewState in self.viewStates {
                 if viewState.value {
                     if family.style == viewState.key {

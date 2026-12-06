@@ -52,7 +52,7 @@ extension MasterViewController {
             if navigationController?.topViewController is MasterViewController {
                 // Show the rating request dialog if 'self' is present
                 // FROM 2.2.0 Update to iOS 14 API
-                let scenes: [UIScene] = Array(UIApplication.shared.connectedScenes)
+                let scenes = Array(UIApplication.shared.connectedScenes)
                 for scene in scenes {
                     if scene.isKind(of: UIWindowScene.self) {
                         let currentWindowScene = scene as! UIWindowScene

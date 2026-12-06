@@ -24,7 +24,7 @@ final class HelpPageViewController: UIViewController,
 
     // MARK: - Public Properties
 
-    var index: Int = 0
+    var index = 0
 
 
     // MARK: - Private Properties
@@ -50,7 +50,7 @@ final class HelpPageViewController: UIViewController,
         
         // FROM 1.1.2
         // Switch the WKWebView to a non-persistent (RAM only) website data store
-        let wc: WKWebViewConfiguration = self.pageWebView.configuration
+        let wc = self.pageWebView.configuration
         wc.websiteDataStore = WKWebsiteDataStore.nonPersistent()
         
         // FROM 1.2.0

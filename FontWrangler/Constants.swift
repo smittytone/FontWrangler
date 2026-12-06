@@ -91,19 +91,3 @@ struct FONTISMO_CONSTANTS {
 
 
 }
-
-
-/*
- LEGACY ITEMS
-
-let kDeregisterFontTimeout              = 10.0
-
-enum kFontStyleIndices {
-    static let classic                  = 0
-    static let headline                 = 1
-    static let decorative               = 2
-    static let monospace                = 3
-    static let new                      = 6
-    static let unknown                  = 99
-}
-*/

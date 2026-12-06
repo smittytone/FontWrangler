@@ -53,7 +53,7 @@ extension SKProduct {
     // an appropriate currency label attached
 
     var localPrice: String? {
-        let priceFormatter: NumberFormatter = NumberFormatter()
+        let priceFormatter = NumberFormatter()
         priceFormatter.numberStyle = .currency
         priceFormatter.locale = self.priceLocale
         return priceFormatter.string(from: self.price)

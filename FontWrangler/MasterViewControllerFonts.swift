@@ -39,7 +39,7 @@ extension MasterViewController  {
             for font in fonts {
                 let aFont = font as! [String:String]
                 let newFont = UserFont()
-                let flag: String = aFont["new"] ?? ""
+                let flag = aFont["new"] ?? ""
                 newFont.isNew = (flag == "true")
                 newFont.name = aFont["name"] ?? ""
                 newFont.psname = aFont["name"] ?? ""
@@ -47,7 +47,7 @@ extension MasterViewController  {
                 newFont.tag = aFont["tag"] ?? ""
                 
                 // FROM 2.0.0
-                let serifFlag: String = aFont["serif"] ?? "true"
+                let serifFlag = aFont["serif"] ?? "true"
                 newFont.isSerif = (serifFlag == "true")
                 newFont.style = aFont["class"] ?? "Unknown"
                 newFont.creator = aFont["creator"]
@@ -103,7 +103,7 @@ extension MasterViewController  {
                 do {
                     // FROM 1.2.2
                     // Replace deprecated calls for NSCoding with Codable
-                    let data: Data = try Data(contentsOf: URL(fileURLWithPath: loadPath))
+                    let data = try Data(contentsOf: URL(fileURLWithPath: loadPath))
                     let decoder = PropertyListDecoder()
                     loadedFonts = try decoder.decode([UserFont].self, from: data)
                 } catch {
@@ -132,8 +132,8 @@ extension MasterViewController  {
 #endif
                     // Update the fonts collection (build from defaults.json) using values loaded
                     // NOTE This should mean that changes in defaults.json should be preserved.
-                    for font: UserFont in self.fonts {
-                        for loadedFont: UserFont in loadedFonts {
+                    for font in self.fonts {
+                        for loadedFont in loadedFonts {
                             // Compare file names when looking for added fonts
                             if loadedFont.name == font.name {
                                 font.isInstalled = loadedFont.isInstalled
@@ -174,14 +174,14 @@ extension MasterViewController  {
         do {
             // Try to encode the object to data and then try to write out the data
             // FROM 1.2.2 replace deprecated calls for NSCoding with Codable
-            let encoder: PropertyListEncoder = PropertyListEncoder()
+            let encoder = PropertyListEncoder()
             encoder.outputFormat = .binary
-            let data: Data = try encoder.encode(self.fonts)
+            let data = try encoder.encode(self.fonts)
             try data.write(to: URL(fileURLWithPath: savePath))
 #if DEBUG
             // Also save a JSON file for easy checking during debugging
-            let jsonEncoder: JSONEncoder = JSONEncoder()
-            let jsonData: Data = try jsonEncoder.encode(self.fonts)
+            let jsonEncoder = JSONEncoder()
+            let jsonData = try jsonEncoder.encode(self.fonts)
             try jsonData.write(to: URL(fileURLWithPath: savePath + ".json"))
             print("Font state saved \(savePath).json")
 #endif
@@ -203,10 +203,10 @@ extension MasterViewController  {
             
             // Run through the font list to extract family names via tags
             // NOTE This may change
-            var got: Bool = false
-            for font: UserFont in self.fonts {
+            var got = false
+            for font in self.fonts {
                 got = false
-                for family: FontFamily in self.families {
+                for family in self.families {
                     if family.tag == font.tag {
                         got = true
                         // FROM 2.0.0 record the creator
@@ -221,7 +221,7 @@ extension MasterViewController  {
                 }
                 
                 if !got {
-                    let newFamily: FontFamily = FontFamily()
+                    let newFamily = FontFamily()
                     newFamily.tag = font.tag
                     newFamily.isNew = font.isNew
                     
@@ -255,9 +255,9 @@ extension MasterViewController  {
             
             // For each family we now know about, add the member fonts
             // to its own array of font references
-            for family: FontFamily in self.families {
+            for family in self.families {
                 for i in 0..<self.fonts.count {
-                    let font: UserFont = self.fonts[i]
+                    let font = self.fonts[i]
                     if font.tag == family.tag {
                         if family.fontIndices == nil {
                             family.fontIndices = [Int]()
@@ -288,14 +288,14 @@ extension MasterViewController  {
         if let registeredDescriptors = CTFontManagerCopyRegisteredFontDescriptors(.persistent, true) as? [CTFontDescriptor] {
 
             // Assume no fonts hve been installed
-            for font: UserFont in self.fonts {
+            for font in self.fonts {
                 font.isInstalled = false
                 font.updated = false
                 font.isDownloaded = false
             }
 
             // Map regsitered fonts to our list to record which have been registered
-            var setCount: Int = 0
+            var setCount = 0
             for registeredDescriptor in registeredDescriptors {
                 if let fontName = CTFontDescriptorCopyAttribute(registeredDescriptor, kCTFontNameAttribute) as? String {
 
@@ -303,7 +303,7 @@ extension MasterViewController  {
                     print("CoreText Font Manager says '\(fontName)' is registered...")
 #endif
 
-                    for font: UserFont in self.fonts {
+                    for font in self.fonts {
                         // Match against PostScript name
                         if font.psname == fontName {
                             font.isInstalled = true
@@ -327,11 +327,11 @@ extension MasterViewController  {
                 // Some missing fonts, so check by URL
                 for registeredDescriptor in registeredDescriptors {
                     if let fontName = CTFontDescriptorCopyAttribute(registeredDescriptor, kCTFontNameAttribute) as? String {
-                        for font: UserFont in self.fonts {
+                        for font in self.fonts {
                             if !font.updated {
                                 // Eg. 'TradeWinds' and 'TradeWinds-Regular'
                                 // TODO Needs some safety checking/more efficient
-                                if (font.psname as NSString).contains(fontName) {
+                                if font.psname.contains(fontName) {
                                     font.isInstalled = true
                                     font.isDownloaded = true
                                     font.updated = true
@@ -368,7 +368,7 @@ extension MasterViewController  {
         if self.families.count > 0 {
             // FROM 2.1.0
             self.currentInstallCount = 0
-            for family: FontFamily in self.families {
+            for family in self.families {
                 if !family.fontsAreInstalled && family.progress == nil {
                     self.currentInstallCount += 1
                 }
@@ -377,7 +377,7 @@ extension MasterViewController  {
             // FROM 2.1.0
             // The lists of families and fonts are so large, we need to spawn a thread for this
             DispatchQueue(label: FONTISMO_CONSTANTS.ASYNC_QUEUE_ID).async {
-                for family: FontFamily in self.families {
+                for family in self.families {
                     if !family.fontsAreInstalled && family.progress == nil {
                         // If the family is not marked as installed,
                         // assume it is not downloaded (it might be
@@ -403,19 +403,19 @@ extension MasterViewController  {
                 // Assemble font descriptors for each of the family's fonts.
                 // These will be passed to the API for deregistration.
                 var fontDescs = [UIFontDescriptor]()
-                for family: FontFamily in self.families {
+                for family in self.families {
                     if family.fontsAreDownloaded {
                         // Update the family's state information
                         family.fontsAreInstalled = false
                         family.fontsAreDownloaded = false
                         self.currentInstallCount += 1
 
-                        if let fontIndexes: [Int] = family.fontIndices {
-                            for fontIndex: Int in fontIndexes {
-                                let font: UserFont = self.fonts[fontIndex]
+                        if let fontIndices = family.fontIndices {
+                            for fontIndex in fontIndices {
+                                let font = self.fonts[fontIndex]
 
                                 // Font Descriptors take POSTSCRIPT NAMES
-                                let fontDesc: UIFontDescriptor = UIFontDescriptor(name: font.psname, size: 48.0)
+                                let fontDesc = UIFontDescriptor(name: font.psname, size: 48.0)
                                 fontDescs.append(fontDesc)
 
                                 // Update the font's state information
@@ -448,20 +448,20 @@ extension MasterViewController  {
 
         self.isActive = true
 
-        if let fontIndexes: [Int] = family.fontIndices {
+        if let fontIndices = family.fontIndices {
             // Iterate the family's fonts, clearing their flags and adding their
             // FontDescriptors to the array we'll use to deregister them
             var fontDescs = [UIFontDescriptor]()
             family.fontsAreInstalled = false
             family.fontsAreDownloaded = false
 
-            for fontIndex: Int in fontIndexes {
-                let font: UserFont = self.fonts[fontIndex]
+            for fontIndex in fontIndices {
+                let font = self.fonts[fontIndex]
                 font.isInstalled = false
                 font.isDownloaded = false
 
                 // Font Descriptors take the POSTSCRIPT NAME
-                let fontDesc: UIFontDescriptor = UIFontDescriptor(name: font.psname, size: 48.0)
+                let fontDesc = UIFontDescriptor(name: font.psname, size: 48.0)
                 fontDescs.append(fontDesc)
             }
 
@@ -535,7 +535,7 @@ extension MasterViewController  {
                     DispatchQueue.main.async(qos: .userInteractive) {
                         self.showAlert("Sorry!", "Fontismo could not access the requested typeface because it was unable to connect to the App Store. Please check your Internet connection and try again.\n(\(error!.localizedDescription))")
 
-                        if let dvc: DetailViewController = self.detailViewController, !dvc.downloadView.isHidden {
+                        if let dvc = self.detailViewController, !dvc.downloadView.isHidden {
                             dvc.downloadView.doHide()
                         }
 
@@ -579,7 +579,7 @@ extension MasterViewController  {
      */
     func registerFontFamily(_ family: FontFamily) {
 
-        if let fontIndexes: [Int] = family.fontIndices {
+        if let fontIndices = family.fontIndices {
             // FROM 2.1.0
             // Change the retrieval view text
             if Thread.isMainThread {
@@ -592,8 +592,8 @@ extension MasterViewController  {
 
             // Add the fonts' FILE NAMEs to 'fontNames'
             var fontNames = [String]()
-            for fontIndex: Int in fontIndexes {
-                let font: UserFont = self.fonts[fontIndex]
+            for fontIndex in fontIndices {
+                let font = self.fonts[fontIndex]
                 fontNames.append(font.name)
             }
 #if DEBUG
@@ -632,27 +632,27 @@ extension MasterViewController  {
             // Familities fonts have been downloaed - have they been installed?
             // The number of font installations should match the number of
             // fonts in the family
-            var installed: Int = 0
-            var downloaded: Int = 0
-            
-            if let fontIndexes: [Int] = family.fontIndices {
-                for fontIndex: Int in fontIndexes {
-                    let font: UserFont = self.fonts[fontIndex]
+            var installed = 0
+            var downloaded = 0
+
+            if let fontIndices = family.fontIndices {
+                for fontIndex in fontIndices {
+                    let font = self.fonts[fontIndex]
                     installed += (font.isInstalled ? 1 : 0)
                     downloaded += (font.isDownloaded ? 1 : 0)
                 }
                 
                 // Families are only considered installed if all their members are
-                family.fontsAreInstalled = installed == fontIndexes.count
-                family.fontsAreDownloaded = downloaded == fontIndexes.count
+                family.fontsAreInstalled = installed == fontIndices.count
+                family.fontsAreDownloaded = downloaded == fontIndices.count
 
                 installedCount += (family.fontsAreInstalled ? 1 : 0)
 #if DEBUG
                 let count = String(format:"%03d", i + 1)
-                print("\(family.isNew ? "*" : " ") \(count). Family '\(family.name)': downloads: \(downloaded), installs: \(installed) of \(fontIndexes.count). Style: \(family.style), serif: \(family.isSerif ? "YES" : "NO")")
+                print("\(family.isNew ? "*" : " ") \(count). Family '\(family.name)': downloads: \(downloaded), installs: \(installed) of \(fontIndices.count). Style: \(family.style), serif: \(family.isSerif ? "YES" : "NO")")
 #endif
                 // Turn of progress and/or timers if they're still active
-                if fontIndexes.count == installed {
+                if fontIndices.count == installed {
                     if family.progress != nil {
                         family.progress = nil
                     }
@@ -713,14 +713,14 @@ extension MasterViewController  {
             for anyError in nsErrors {
                 // For now, just print the error
                 // TODO better error handling
-                let nsError: NSError = anyError as! NSError
+                let nsError = anyError as! NSError
                 NSLog("[ERROR] \(nsError.localizedDescription)")
 
                 // Get the error-generating font's name
                 // FROM 2.0.0 we also check if `errFont` is an array, as it will be in the case
                 // when a family contains multiple fonts.
                 let errFont = nsError.userInfo[kCTFontManagerErrorFontAssetNameKey as String]
-                var family: FontFamily
+                let family: FontFamily
                 if let fontName = errFont as? String {
                     family = self.familyFromFontName(fontName)
                 } else if let fontNames = errFont as? [String] {
@@ -801,7 +801,7 @@ extension MasterViewController  {
         if nsErrors.count > 0 {
             for anyError in nsErrors {
                 // For now, just print the error
-                let nsError: NSError = anyError as! NSError
+                let nsError = anyError as! NSError
                 NSLog("[ERROR] \(nsError.localizedDescription)")
             }
 
@@ -836,7 +836,7 @@ extension MasterViewController  {
     internal func downloadTimeoutHandler(_ firedTimer: Timer) {
 
         // Find the family associated with the fired timer
-        for aFamily: FontFamily in self.families {
+        for aFamily in self.families {
             if let familyTimer = aFamily.timer {
                 if familyTimer == firedTimer {
                     aFamily.timer = nil
@@ -888,9 +888,9 @@ extension MasterViewController  {
      */
     internal func familyFromFontIndex(_ index: Int) -> FontFamily {
         
-        for family: FontFamily in self.families {
-            if let fontIndices: [Int] = family.fontIndices {
-                for fontIndex: Int in fontIndices {
+        for family in self.families {
+            if let fontIndices = family.fontIndices {
+                for fontIndex in fontIndices {
                     if fontIndex == index {
                         return family
                     }
@@ -913,10 +913,10 @@ extension MasterViewController  {
      */
     internal func familyFromFontName(_ psname: String) -> FontFamily {
         
-        for family: FontFamily in self.families {
-            if let fontIndices: [Int] = family.fontIndices {
-                for fontIndex: Int in fontIndices {
-                    let font: UserFont = self.fonts[fontIndex]
+        for family in self.families {
+            if let fontIndices = family.fontIndices {
+                for fontIndex in fontIndices {
+                    let font = self.fonts[fontIndex]
                     if font.psname == psname {
                         return family
                     }
@@ -936,9 +936,9 @@ extension MasterViewController  {
      */
     internal func anyFontsInstalled() -> Bool {
         
-        var installedCount: Int = 0
+        var installedCount = 0
         
-        for family: FontFamily in self.families {
+        for family in self.families {
             installedCount += (family.fontsAreInstalled ? 1 : 0)
         }
         
@@ -953,9 +953,9 @@ extension MasterViewController  {
      */
     internal func allFontsInstalled() -> Bool {
         
-        var installedCount: Int = 0
+        var installedCount = 0
         
-        for family: FontFamily in self.families {
+        for family in self.families {
             installedCount += (family.fontsAreInstalled ? 1 : 0)
         }
         
@@ -981,9 +981,9 @@ extension MasterViewController  {
             return "Amatic Small Caps"
         }
         
-        var printeableName: String = ""
-        let parts = (name as NSString).components(separatedBy: separator)
-        
+        var printeableName = ""
+        let parts = name.components(separatedBy: separator)
+
         if parts.count > 1 {
             for part in parts {
                 if part != "nfm" {
@@ -991,9 +991,8 @@ extension MasterViewController  {
                 }
             }
 
-            // Remove the final ' '
-            let ps = printeableName as NSString
-            printeableName = ps.substring(to: ps.length - 1)
+            // Remove the final ' ', always present
+            printeableName = String(printeableName.dropLast())
         } else {
             printeableName = parts[0].capitalized
         }

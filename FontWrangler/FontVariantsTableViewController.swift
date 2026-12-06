@@ -73,10 +73,10 @@ final class FontVariantsTableViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         
-        var cell: FontVariantsTableViewCell = tableView.dequeueReusableCell(withIdentifier: "variant.cell", for: indexPath) as! FontVariantsTableViewCell
+        var cell = tableView.dequeueReusableCell(withIdentifier: "variant.cell", for: indexPath) as! FontVariantsTableViewCell
         
-        if let fontIndexes: [Int] = self.fontIndices {
-            let font: UserFont = self.dvc!.mvc!.fonts[fontIndexes[indexPath.row]]
+        if let fontIndexes = self.fontIndices {
+            let font = self.dvc!.mvc!.fonts[fontIndexes[indexPath.row]]
             
             if font.tag == "bungee" {
                 // Set Quirk for Bungee, which has non-variant fonts under the same tag
@@ -92,9 +92,7 @@ final class FontVariantsTableViewController: UITableViewController {
             } else {
                 // Display the font variant type, extracted from the name:
                 // eg. 'Audio-Regular' -> 'Regular'
-                let name: NSString = font.name as NSString
-                let index = name.range(of: "-")
-                cell.name.text = name.substring(from: index.location + 1)
+                cell.name.text = font.name.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
                 
                 // FROMM 2.0.0
                 // Apply variant quirks
@@ -122,14 +120,13 @@ final class FontVariantsTableViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         
         // Update the (underlying) detail view with the newly selected variant
-        if let fontIndexes: [Int] = self.fontIndices {
+        if let fontIndexes = self.fontIndices {
             if let advc = self.dvc {
                 if let amvc = advc.mvc {
-                    let font: UserFont = amvc.fonts[fontIndexes[indexPath.row]]
+                    let font = amvc.fonts[fontIndexes[indexPath.row]]
                     advc.detailItem = font
                     advc.currentFontIndex = indexPath.row
                     self.currentFont = indexPath.row
-                    //advc.configureView()
 #if DEBUG
                     print("Font selected '\(font.name)' at row \(indexPath.row)")
 #endif
@@ -145,11 +142,10 @@ final class FontVariantsTableViewController: UITableViewController {
 
     private func processBungee(_ cell: FontVariantsTableViewCell, _ font: UserFont) -> FontVariantsTableViewCell {
 
-        let name: NSString = font.name as NSString
-        let index: NSRange = name.range(of: "-")
-        let variantType: String = name.substring(from: index.location + 1)
-        let range: NSRange = NSRange(location: 6, length: index.location - 6)
-        let fontName: String = name.substring(with: range)
+        // eg. 'BungeeHairline-Regular' -> 'Hairline', 'Bungee-Regular' -> 'Regular'
+        let parts = font.name.split(separator: "-", maxSplits: 1)
+        let variantType = parts.dropFirst().first.map(String.init) ?? ""
+        let fontName = parts.first.map { String($0.dropFirst(6)) } ?? ""
         cell.name.text = (fontName != "" ? fontName : variantType)
         return cell
     }
@@ -160,11 +156,7 @@ final class FontVariantsTableViewController: UITableViewController {
      */
     private func processHanalei(_ cell: FontVariantsTableViewCell, _ font: UserFont) -> FontVariantsTableViewCell {
 
-        var hanaleiName: String = "";
-        if (font.name as NSString).contains("Fill") {
-            hanaleiName = "Fill "
-        }
-        
+        let hanaleiName = font.name.contains("Fill") ? "Fill " : ""
         cell.name.text = hanaleiName + "Regular"
         return cell
     }
@@ -176,15 +168,8 @@ final class FontVariantsTableViewController: UITableViewController {
      FROM 2.0.0
      */
     private func processIosevka(_ cell: FontVariantsTableViewCell, _ font: UserFont) -> FontVariantsTableViewCell {
-        
-        let name: NSString = font.name as NSString
-        let index: NSRange = name.range(of: "-")
-        if index.location == NSNotFound {
-            cell.name.text = "Regular"
-        } else {
-            cell.name.text = name.substring(from: index.location + 1)
-        }
-        
+
+        cell.name.text = font.name.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init) ?? "Regular"
         return cell
     }
 
@@ -196,11 +181,9 @@ final class FontVariantsTableViewController: UITableViewController {
      */
     func getRobotoMonoVarName(_ name: String) -> String {
         
-        var varName: String
-        let nsName: NSString = name as NSString
-        let index: NSRange = nsName.range(of: "-")
-        if index.location != NSNotFound {
-            varName = nsName.substring(from: index.location + 1)
+        var varName = ""
+        if let suffix = name.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init) {
+            varName = suffix
             varName = varName.replacingOccurrences(of: "Bd", with: "Bold")
             varName = varName.replacingOccurrences(of: "It", with: "Italic")
             varName = varName.replacingOccurrences(of: "Sm", with: "Semi")

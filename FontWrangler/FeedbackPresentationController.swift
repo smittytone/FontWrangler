@@ -33,7 +33,7 @@ class FeedbackPresentationController: UIPresentationController {
         
         let screenWidth = UIScreen.main.bounds.size.width
         let screenHeight = UIScreen.main.bounds.size.height
-        let isLandscape: Bool = (screenWidth > screenHeight)
+        let isLandscape = (screenWidth > screenHeight)
         
         var frame: CGRect = .zero
         

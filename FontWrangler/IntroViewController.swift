@@ -55,17 +55,17 @@ final class IntroViewController: UIViewController {
      */
     internal func makeDisplayString() {
         
-        var mas: NSMutableAttributedString = NSMutableAttributedString(attributedString: self.ownTextView.attributedText)
+        var mas = NSMutableAttributedString(attributedString: self.ownTextView.attributedText)
         if let image = UIImage(systemName: "square.and.arrow.down") {
-            mas = self.addImage(mas, 0, image.withTintColor(.label))
+            mas = addImage(mas, 0, image.withTintColor(.label))
         }
         
         if let image = UIImage(systemName: "trash") {
-            mas = self.addImage(mas, 1, image.withTintColor(.label))
+            mas = addImage(mas, 1, image.withTintColor(.label))
         }
         
         if let image = UIImage(systemName: "ellipsis.circle") {
-            mas = self.addImage(mas, 2, image.withTintColor(.label))
+            mas = addImage(mas, 2, image.withTintColor(.label))
         }
         
         let range = NSRange(location: 0, length: mas.length)
@@ -85,35 +85,16 @@ final class IntroViewController: UIViewController {
      */
     internal func addImage(_ text: NSMutableAttributedString, _ imageIndex: Int, _ image: UIImage) -> NSMutableAttributedString {
         
-        let nText: NSString = text.string as NSString
-        var count: Int = 0
-        var range: NSRange = nText.range(of: "#")
-        while count <= imageIndex && range.location != NSNotFound {
-            if count == imageIndex {
-                // We're at the correct placeholder, so remove the placeholder and replace it
-                // with an image insertion (the image is the one supplied)
-                let leftRange: NSRange = NSMakeRange(0, range.location)
-                let left: NSMutableAttributedString = NSMutableAttributedString(attributedString: text.attributedSubstring(from: leftRange))
-    
-                let rightRange = NSMakeRange(range.location + range.length, nText.length - range.location + range.length - 2)
-                let right: NSMutableAttributedString = NSMutableAttributedString(attributedString: text.attributedSubstring(from: rightRange))
-                
-                let imageAttachment = NSTextAttachment()
-                imageAttachment.image = image
-                let middle = NSMutableAttributedString(attachment: imageAttachment)
+        // Each call replaces a placeholder, so the next one to fill is always the first
+        // remaining `#`. If there isn't one, just return the source text
+        guard let index = text.string.firstIndex(of: "#") else { return text }
 
-                left.append(middle)
-                left.append(right)
-                return left
-            }
-            
-            // Move to the next placeholder
-            count += 1
-            range = nText.range(of: "#")
-        }
-        
-        // If we exit here, the placeholder wasn't found, or the index supplied
-        // was incorrect. Just return the source text
-        return text
+        // Remove the placeholder and replace it with an image insertion (the image is the one supplied)
+        let imageAttachment = NSTextAttachment()
+        imageAttachment.image = image
+        let result = NSMutableAttributedString(attributedString: text)
+        result.replaceCharacters(in: NSRange(index...index, in: text.string),
+                                 with: NSAttributedString(attachment: imageAttachment))
+        return result
     }
 }

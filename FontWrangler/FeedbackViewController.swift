@@ -109,7 +109,7 @@ class FeedbackViewController: UIViewController,
     func doSend(sender: Any?) {
 
         self.feedbackText.resignFirstResponder()
-        let feedback: String = self.feedbackText.text
+        let feedback = self.feedbackText.text ?? ""
 
         if self.feedbackText.textColor != .lightGray && feedback.count > 0 {
             // Start the connection indicator if it's not already visible
@@ -117,7 +117,7 @@ class FeedbackViewController: UIViewController,
             self.connectionProgress.startAnimating()
 
             // Send the string etc.
-            let userAgent: String = getUserAgent()
+            let userAgent = getUserAgent()
             let dateString = getDateString()
             
             // Assemble the message string
@@ -129,12 +129,12 @@ class FeedbackViewController: UIViewController,
              \(feedback)
              """
 
-            let dict: NSMutableDictionary = NSMutableDictionary()
+            let dict = NSMutableDictionary()
             dict.setObject(dataString, forKey: NSString(string: "text"))
             dict.setObject(true, forKey: NSString(string: "mrkdwn"))
 
-            if let url: URL = URL(string: MNU_SECRETS.ADDRESS.B + MNU_SECRETS.ADDRESS.A) {
-                var request: URLRequest = URLRequest(url: url)
+            if let url = URL(string: MNU_SECRETS.ADDRESS.B + MNU_SECRETS.ADDRESS.A) {
+                var request = URLRequest(url: url)
                 request.httpMethod = "POST"
                 do {
                     request.httpBody = try JSONSerialization.data(withJSONObject: dict,
@@ -143,10 +143,10 @@ class FeedbackViewController: UIViewController,
                     request.addValue(userAgent, forHTTPHeaderField: "User-Agent")
                     request.addValue("application/json", forHTTPHeaderField: "Content-type")
 
-                    let config: URLSessionConfiguration = URLSessionConfiguration.ephemeral
-                    let session: URLSession = URLSession(configuration: config,
-                                                         delegate: self,
-                                                         delegateQueue: OperationQueue.main)
+                    let config = URLSessionConfiguration.ephemeral
+                    let session = URLSession(configuration: config,
+                                             delegate: self,
+                                             delegateQueue: OperationQueue.main)
                     self.feedbackTask = session.dataTask(with: request)
                     self.feedbackTask?.resume()
                 } catch {
@@ -245,11 +245,11 @@ class FeedbackViewController: UIViewController,
      */
     func getUserAgent() -> String {
         
-        let sysVer: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
-        let bundle: Bundle = Bundle.main
-        let app: String = bundle.object(forInfoDictionaryKey: "CFBundleExecutable") as! String
-        let version: String = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
-        let build: String = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as! String
+        let sysVer = ProcessInfo.processInfo.operatingSystemVersion
+        let bundle = Bundle.main
+        let app = bundle.object(forInfoDictionaryKey: "CFBundleExecutable") as? String ?? "Fontismo"
+        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown"
         return "\(app)/\(version).\(build) (\(FeedbackViewController.getDeviceType()) iOS \(sysVer.majorVersion).\(sysVer.minorVersion).\(sysVer.patchVersion))"
     }
 
@@ -287,8 +287,8 @@ class FeedbackViewController: UIViewController,
      */
     func getDateString() -> String {
         
-        let date: Date = Date()
-        let def: DateFormatter = DateFormatter()
+        let date = Date()
+        let def = DateFormatter()
         def.locale = Locale(identifier: "en_US_POSIX")
         def.dateFormat = "yyyy-MM-dd'T'HH:mm:ssZZZZZ"
         def.timeZone = TimeZone(secondsFromGMT: 0)
@@ -306,7 +306,7 @@ class FeedbackViewController: UIViewController,
         
         if self.feedbackText.text.count > FONTISMO_CONSTANTS.MAX_FEEDBACK_CHARACTERS {
             // Prune the feedback to FONTISMO_CONSTANTS.MAX_FEEDBACK_CHARACTERS chars
-            let edit: Substring = self.feedbackText.text.prefix(FONTISMO_CONSTANTS.MAX_FEEDBACK_CHARACTERS)
+            let edit = self.feedbackText.text.prefix(FONTISMO_CONSTANTS.MAX_FEEDBACK_CHARACTERS)
             textView.text = String(edit)
             
             // Tell the user about the limit by flashing the

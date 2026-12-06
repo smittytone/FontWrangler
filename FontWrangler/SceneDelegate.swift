@@ -112,11 +112,7 @@ class SceneDelegate: UIResponder,
         let svc = spvc.viewController(for: .secondary)
         guard let nc = svc as? UINavigationController else { return .primary }
         guard let dvc = nc.topViewController as? DetailViewController else { return .primary }
-
-        if dvc.detailItem == nil {
-            return .primary
-        }
-
+        if dvc.detailItem == nil { return .primary }
         return .secondary
     }
 }

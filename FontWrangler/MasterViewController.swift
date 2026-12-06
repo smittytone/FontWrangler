@@ -295,13 +295,13 @@ final class MasterViewController: UITableViewController,
     private func showIntroPanel() {
 
         // Get the default to see if we go ahead and display the intro panel
-        let defaults: UserDefaults = UserDefaults.standard
+        let defaults = UserDefaults.standard
         let shouldShowIntro = defaults.bool(forKey: FONTISMO_CONSTANTS.PREFS_KEYS.SHOW_INTRO)
 
         if shouldShowIntro {
             // Load and configure the menu view controller.
             let storyboard = UIStoryboard(name: "Main", bundle: nil)
-            let ivc: IntroViewController = storyboard.instantiateViewController(withIdentifier: "intro.view.controller") as! IntroViewController
+            let ivc = storyboard.instantiateViewController(withIdentifier: "intro.view.controller") as! IntroViewController
 
             // Use the popover presentation style for your view controller.
             ivc.modalPresentationStyle = .formSheet
@@ -325,7 +325,7 @@ final class MasterViewController: UITableViewController,
 
         // Load and configure the menu view controller
         let storyboard = UIStoryboard(name: "Main", bundle: nil)
-        let hvc: HelpViewController = storyboard.instantiateViewController(withIdentifier: "help.view.controller") as! HelpViewController
+        let hvc = storyboard.instantiateViewController(withIdentifier: "help.view.controller") as! HelpViewController
 
         // Use the popover presentation style
         hvc.modalPresentationStyle = .pageSheet
@@ -345,8 +345,8 @@ final class MasterViewController: UITableViewController,
 
         // Load and configure the menu view controller
         let storyboard = UIStoryboard(name: "Main", bundle: nil)
-        let fvc: FeedbackViewController = storyboard.instantiateViewController(withIdentifier: "feedback.view.controller") as! FeedbackViewController
-        
+        let fvc = storyboard.instantiateViewController(withIdentifier: "feedback.view.controller") as! FeedbackViewController
+
         // Select the type of presentation according to the device
         // we're operating on:
         // - iPads will have a custom view to better adjust it to the size of the display
@@ -466,18 +466,18 @@ final class MasterViewController: UITableViewController,
             })
         }
 
-        let viewSubMenu: UIMenu = UIMenu(title: "", options: .displayInline, children: [
+        let viewSubMenu = UIMenu(title: "", options: .displayInline, children: [
             showNewFontsAction,
             showInstalledFontsAction,
             showUninstalledFontsAction
         ])
 
-        let controlSubMenu: UIMenu = UIMenu(title: "", options: .displayInline, children: [
+        let controlSubMenu = UIMenu(title: "", options: .displayInline, children: [
             showAllFontsAction,
             clearAllFontsAction
         ])
 
-        let searchSubMenu: UIMenu = UIMenu(title: "", options: .displayInline, children: [
+        let searchSubMenu = UIMenu(title: "", options: .displayInline, children: [
             self.toggleSearchAction!
         ])
 
@@ -575,7 +575,7 @@ final class MasterViewController: UITableViewController,
             }
             
             // Set the menu items according to view state
-            var menuItem: UIAction = self.viewOptionsButton.menu!.children[self.filterMenuItemIndices[.classic]!] as! UIAction
+            var menuItem = self.viewOptionsButton.menu!.children[self.filterMenuItemIndices[.classic]!] as! UIAction
             menuItem.state = self.viewStates[.classic]! ? .on : .off
             
             menuItem = self.viewOptionsButton.menu!.children[self.filterMenuItemIndices[.headline]!] as! UIAction
@@ -589,7 +589,7 @@ final class MasterViewController: UITableViewController,
             
             // Set the 'view options' submenu states
             // NOTE Only deal with menu's children 0 through 3, the specific option entries.
-            let submenu: UIMenu = self.viewOptionsButton.menu!.children[self.filterMenuItemIndices[.viewOptions]!] as! UIMenu
+            let submenu = self.viewOptionsButton.menu!.children[self.filterMenuItemIndices[.viewOptions]!] as! UIMenu
             for i in 0..<submenu.children.count {
                 menuItem = submenu.children[i] as! UIAction
                 menuItem.state = self.viewOptions[i] ? .on : .off
@@ -603,7 +603,7 @@ final class MasterViewController: UITableViewController,
             // present an informational alert about how to fix it
             if self.displayFamilies.count == 0 && !self.hasShownClearedListWarning {
                 // Empty display
-                let paraStyle: NSMutableParagraphStyle = NSMutableParagraphStyle()
+                let paraStyle = NSMutableParagraphStyle()
                 paraStyle.alignment = .center
                 
                 let attributes: [NSAttributedString.Key : Any] = [
@@ -611,18 +611,18 @@ final class MasterViewController: UITableViewController,
                     .font: UIFont.systemFont(ofSize: 18.0, weight: .bold)
                 ]
                 
-                let titleString: NSMutableAttributedString = NSMutableAttributedString(string: "Use the ", attributes: attributes)
+                let titleString = NSMutableAttributedString(string: "Use the ", attributes: attributes)
                 if let buttonImage = UIImage(systemName: "line.3.horizontal.decrease.circle") {
-                    let imageAttachment: NSTextAttachment = NSTextAttachment()
+                    let imageAttachment = NSTextAttachment()
                     imageAttachment.image = buttonImage.withTintColor(UIColor.systemBlue)
                     let imageString = NSAttributedString(attachment: imageAttachment)
                     titleString.append(imageString)
                 } else {
-                    let nameString: NSAttributedString = NSAttributedString(string: "Sort", attributes: attributes)
+                    let nameString = NSAttributedString(string: "Sort", attributes: attributes)
                     titleString.append(nameString)
                 }
                 
-                let endString: NSAttributedString = NSAttributedString(string: " button above to select the styles of face you’d like to see listed", attributes: attributes)
+                let endString = NSAttributedString(string: " button above to select the styles of face you’d like to see listed", attributes: attributes)
                 titleString.append(endString)
                 
                 self.hasShownClearedListWarning = true
@@ -658,40 +658,8 @@ final class MasterViewController: UITableViewController,
             if let dvc = self.detailViewController {
                 dvc.configureView()
             }
-
-            // REMOVED 2.0.0
-            // Set the 'Add All' button state and update the table
-            // self.setInstallButtonState()
         }
     }
-
-
-    /**
-     If we have a list of fonts (see viewWillAppear()), determine whether
-     we need to enable or disable the install button.
-     
-     UNUSED 2.0.0
-
-    internal func setInstallButtonState() {
-
-        if self.fonts.count > 0 {
-            var installedCount = 0
-
-            for font: UserFont in self.fonts {
-                if font.isInstalled {
-                    installedCount += 1
-                }
-            }
-
-            // Only enable the install button if the number of fonts installed
-            // doesn't equal the number listed
-            self.installButton?.isEnabled = (self.fonts.count != installedCount)
-        } else {
-            // No listed fonts, so enable the install button
-            self.installButton?.isEnabled = true
-        }
-    }
-    */
 
 
     /**
@@ -754,13 +722,13 @@ final class MasterViewController: UITableViewController,
         if segue.identifier == "show.detail" {
             if let indexPath = tableView.indexPathForSelectedRow {
                 // Get the referenced font family
-                let family: FontFamily = self.displayFamilies[indexPath.row]
-                
+                let family = self.displayFamilies[indexPath.row]
+
                 // Get the first font on the list
                 // NOTE Redundant -- remove
                 var font: UserFont? = nil
-                if let fontIndexes: [Int] = family.fontIndices {
-                    font = self.fonts[fontIndexes[0]]
+                if let fontIndices = family.fontIndices {
+                    font = self.fonts[fontIndices[0]]
                 }
 
                 // Get the detail controller and set key properties
@@ -851,97 +819,4 @@ final class MasterViewController: UITableViewController,
 
         self.searchBar.endEditing(true)
     }
-
-
-    /*
-     LEGACY FUNCTIONS
-     */
-
-    /**
-     FROM 1.1.2
-     We've removed the 'Help' menu and replaced it with an action menu,
-     which includes a Help option and space for other things
-
-     FROM 2.0.0
-     This is now only called if the host device is on iOS 13, our minimum
-     supported version. iOS 14 and up will result in a contextual menu
-
-    @objc
-    func doShowMenu(_ sender: Any) {
-
-        let actionMenu: UIAlertController = UIAlertController(title: nil,
-                                                              message: nil,
-                                                              preferredStyle: .actionSheet)
-
-        // Allow the user to view the Help screen
-        var action: UIAlertAction!
-        action = UIAlertAction(title: "Show Help",
-                               style: .default,
-                               handler: { (_) in
-                                   self.doShowHelpSheet(self)
-                               })
-        actionMenu.addAction(action)
-
-        // Allow the user to view the app's settings
-        action = UIAlertAction(title: "Settings",
-                               style: .default,
-                               handler: { (_) in
-                                   UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
-                               })
-        actionMenu.addAction(action)
-
-        // Allow the user to report a bug
-        action = UIAlertAction(title: "Give Feedback",
-                               style: .default,
-                               handler: { (_) in
-                                   self.doShowFeedbackSheet(self)
-                               })
-        actionMenu.addAction(action)
-
-        // Allow the user to review the app
-        action = UIAlertAction(title: "Review Fontismo",
-                               style: .default,
-                               handler: { (_) in
-                                   self.doReview()
-                               })
-        actionMenu.addAction(action)
-
-        // Allow the user to go to the website
-        action = UIAlertAction(title: "Visit Fontismo’s Website",
-                               style: .default,
-                               handler: { (_) in
-                                   self.doShowWebsite(self)
-                               })
-        actionMenu.addAction(action)
-
-        // FROM 1.2.0
-        // Allow the user to report a bug
-        action = UIAlertAction(title: "Fuel Development",
-                               style: .default,
-                               handler: { (_) in
-                                   self.doShowTipSheet(self)
-                               })
-        actionMenu.addAction(action)
-
-        // If we're on an iPad we need to do a little extra setup
-        // before presenting it, in order to set the menu below the
-        // menu button which triggers it
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            actionMenu.popoverPresentationController?.barButtonItem = self.menuButton;
-            actionMenu.popoverPresentationController?.sourceView = self.view;
-        } else {
-            // Allow the user to cancel the menu on an iPhone,
-            // which treats the menu modally
-            action = UIAlertAction(title: "Cancel",
-                                   style: .cancel,
-                                   handler: nil)
-            actionMenu.addAction(action)
-        }
-
-        // Present the menu
-        self.present(actionMenu,
-                     animated: true,
-                     completion: nil)
-    }
-     */
 }

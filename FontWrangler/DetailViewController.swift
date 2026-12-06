@@ -112,7 +112,7 @@ class DetailViewController: UIViewController,
         super.viewDidAppear(animated)
 
         // FROM 2.0.0
-        if let detail: UserFont = self.detailItem {
+        if let detail = self.detailItem {
             if !detail.isInstalled {
                 // Font not installed, so either install it automatically,
                 // or offer to install it
@@ -186,7 +186,7 @@ class DetailViewController: UIViewController,
 
             if detail.isInstalled {
                 // Set the sample's font
-                if let font: UIFont = UIFont(name: detail.psname, size: self.fontSize) {
+                if let font = UIFont(name: detail.psname, size: self.fontSize) {
                     sampleText.font = font
                 }
 
@@ -212,8 +212,8 @@ class DetailViewController: UIViewController,
 
                 // FROM 2.0.0
                 // Use graphic preview for uninstalled fonts
-                if let cf: FontFamily = self.currentFamily {
-                    if let image: UIImage = UIImage(named: "preview_" + cf.tag) {
+                if let cf = self.currentFamily {
+                    if let image = UIImage(named: "preview_" + cf.tag) {
                         unImage.image = image
                     }
                 }
@@ -224,16 +224,14 @@ class DetailViewController: UIViewController,
 
             // Set the font status label
             // FROM 2.0.0 Remove typeface type
-            // let ext = (detail.path as NSString).pathExtension.lowercased()
-            // var labelText = "This " + (ext == "otf" ? "OpenType" : "TrueType" ) + " font is "
-            var labelText: String = "This typeface is "
+            var labelText = "This typeface is "
             labelText += (detail.isInstalled ? "installed" : "not installed")
             statusLabel.text = labelText
 
             // Enable or disable the Variants button according to whether there are any
             var count = 0
-            if let cf: FontFamily = self.currentFamily {
-                if let familyFonts: [Int] = cf.fontIndices {
+            if let cf = self.currentFamily {
+                if let familyFonts = cf.fontIndices {
                     count = familyFonts.count
                 }
 
@@ -269,7 +267,7 @@ class DetailViewController: UIViewController,
         // Make sure this UI update code runs on the main thread
         DispatchQueue.main.async(qos: .userInteractive) {
             // Create and present an alert with two buttons
-            if let cf: FontFamily = self.currentFamily {
+            if let cf = self.currentFamily {
                 let alert = UIAlertController(title: "",
                                               message: "This typeface family is not installed. Dynamic previews are not enabled for uninstalled typefaces. Would you like to install \(cf.name) now?",
                                               preferredStyle: .alert)
@@ -298,7 +296,7 @@ class DetailViewController: UIViewController,
      */
     private func installCurrentFamily() {
         
-        if let cf: FontFamily = self.currentFamily {
+        if let cf = self.currentFamily {
             // Show the download status panel (this view only)
             if Thread.isMainThread {
                 self.downloadView.doShow()
@@ -340,7 +338,7 @@ class DetailViewController: UIViewController,
                 // Not yet flipped, so check for flip condition, ie. number of lines is greater than expected
                 // Get the number of displayed lines
                 //let numLines = Int(self.dynamicSampleTextView.contentSize.height / self.dynamicSampleTextView.font!.lineHeight)
-                let numLines: Int = self.dynamicSampleTextView.layoutManager.lines
+                let numLines = self.dynamicSampleTextView.layoutManager.lines
 
                 if numLines > FONTISMO_CONSTANTS.FONT_SAMPLE_LINES && self.fontSize > CGFloat(FONTISMO_CONSTANTS.FONT_SAMPLE_LIMIT) {
                     // At least one line has wrapped, so trigger a flip:
@@ -366,7 +364,7 @@ class DetailViewController: UIViewController,
         // Update the view
         // configureView()
         self.fontSizeLabel.text = "\(Int(self.fontSize))pt"
-        if let font: UIFont = UIFont(name: self.detailItem!.psname, size: self.fontSize) {
+        if let font = UIFont(name: self.detailItem!.psname, size: self.fontSize) {
             self.dynamicSampleTextView.font = font
         }
     }
@@ -438,11 +436,11 @@ class DetailViewController: UIViewController,
     private func showVariantsMenu() {
 
         let storyboard = UIStoryboard(name: "Main", bundle: nil)
-        let fvtvc: FontVariantsTableViewController = storyboard.instantiateViewController(withIdentifier: "font.variants.controller") as! FontVariantsTableViewController
+        let fvtvc = storyboard.instantiateViewController(withIdentifier: "font.variants.controller") as! FontVariantsTableViewController
         fvtvc.dvc = self
         
         // Set the popover's data
-        if let fontIndices: [Int] = self.currentFamily!.fontIndices {
+        if let fontIndices = self.currentFamily!.fontIndices {
             fvtvc.fontIndices = fontIndices
             fvtvc.currentFont = self.currentFontIndex
         }
@@ -464,9 +462,7 @@ class DetailViewController: UIViewController,
      */
     private func getVariantName(_ fontName: String) -> String {
         
-        let name: NSString = fontName as NSString
-        let index: NSRange = name.range(of: "-")
-        return index.location != NSNotFound ? (" " + name.substring(from: index.location + 1).capitalized) : " Regular"
+        return " " + (fontName.split(separator: "-", maxSplits: 1).dropFirst().first.map { $0.capitalized } ?? "Regular")
     }
 
 
@@ -481,11 +477,9 @@ class DetailViewController: UIViewController,
      */
     private func getBungeeTitle(_ fontName: String) -> String {
 
-        let name: NSString = fontName as NSString
-        let index: NSRange = name.range(of: "-")
-        let variantType: String = name.substring(from: index.location + 1)
-        let range: NSRange = NSRange(location: 6, length: index.location - 6)
-        let bungeeName: String = name.substring(with: range)
+        let parts = fontName.split(separator: "-", maxSplits: 1)
+        let variantType = parts.dropFirst().first.map(String.init) ?? ""
+        let bungeeName = parts.first.map { String($0.dropFirst(6)) } ?? ""
         return "Bungee " + (bungeeName != "" ? bungeeName : variantType)
     }
 
@@ -497,12 +491,8 @@ class DetailViewController: UIViewController,
      */
     private func getHanaleiTitle(_ fontName: String) -> String {
 
-        var hanaleiName: String = " ";
-        if (fontName as NSString).contains("Fill") {
-            hanaleiName = " Fill"
-        }
-        
-        return "Hanalei" + hanaleiName + " Regular"
+        let hanaleiName = fontName.contains("Fill") ? " Fill" : "";
+        return "Hanalei\(hanaleiName) Regular"
     }
 
 
@@ -513,9 +503,7 @@ class DetailViewController: UIViewController,
      */
     private func getFiraCodeTitle(_ fontName: String) -> String {
 
-        let name: NSString = fontName as NSString
-        let index: NSRange = name.range(of: "-")
-        let variantType: String = self.getFiraCodeVariant(name.substring(from: index.location + 1))
+        let variantType = self.getFiraCodeVariant(fontName.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init) ?? "")
         return "FiraCode " + variantType
     }
 
@@ -525,7 +513,7 @@ class DetailViewController: UIViewController,
 
      FROM 2.0.0
      */
-    func getFiraCodeVariant(_ initial: String) -> String {
+    internal func getFiraCodeVariant(_ initial: String) -> String {
         
         if initial == "Reg" { return "Regular" }
         if initial == "Med" { return "Medium" }
@@ -541,7 +529,7 @@ class DetailViewController: UIViewController,
      */
     private func getRobotoMonoTitle(_ fontName: String) -> String {
         
-        let fvtvc: FontVariantsTableViewController = FontVariantsTableViewController()
+        let fvtvc = FontVariantsTableViewController()
         return "Roboto Mono NF " + fvtvc.getRobotoMonoVarName(fontName)
     }
 
@@ -553,17 +541,10 @@ class DetailViewController: UIViewController,
      */
     private func getNerdFontTitle(_ fontName: String, _ familyName: String) -> String {
 
-        let name: NSString = fontName as NSString
-        let newName: String = "\(familyName) NF"
-        let index: NSRange = name.range(of: "-")
-        var variantType: String
-        if index.location == NSNotFound {
-            variantType = "Regular"
-        } else {
-            variantType = name.substring(from: index.location + 1)
-        }
+        let newName = "\(familyName) NF"
+        let variantType = fontName.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init) ?? "Regular"
         
-        return newName + " " + variantType
+        return "\(newName) \(variantType)"
     }
 
 
@@ -579,21 +560,4 @@ class DetailViewController: UIViewController,
         self.hasCustomText = true
     }
 
-
-    /*
-     LEGACY FUNCTIONS
-     */
-
-    // REMOVED IN 1.1.0
-    /*
-    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-
-        super.viewWillTransition(to: size, with: coordinator)
-
-        // Make sure dynamicSampleParentView not nil
-        if let pv = self.dynamicSampleParentView {
-            pv.setNeedsDisplay()
-        }
-    }
-    */
 }

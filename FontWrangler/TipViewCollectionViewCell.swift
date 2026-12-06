@@ -21,7 +21,7 @@ class TipViewCollectionViewCell: UICollectionViewCell {
     // MARK: Public Properties
 
     var product: SKProduct? = nil
-    var isClicked: Bool = false
+    var isClicked = false
 
 
     // MARK: - Graphics Functions
@@ -39,7 +39,7 @@ class TipViewCollectionViewCell: UICollectionViewCell {
         }
         
         // Highlight the cell
-        let highlightCircle: UIBezierPath = UIBezierPath(roundedRect: dirtyRect, cornerRadius: 8.0)
+        let highlightCircle = UIBezierPath(roundedRect: dirtyRect, cornerRadius: 8.0)
         highlightCircle.fill()
     }
 }

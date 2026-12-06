@@ -49,10 +49,10 @@ class TipViewController: UIViewController,
         
         // Set up the window and the `Done` button
         self.title = "Make a Donation"
-        let doneButton: UIBarButtonItem = UIBarButtonItem(title: "Done",
-                                                          style: .done,
-                                                          target: self,
-                                                          action: #selector(self.doDone))
+        let doneButton = UIBarButtonItem(title: "Done",
+                                         style: .done,
+                                         target: self,
+                                         action: #selector(self.doDone))
         navigationItem.rightBarButtonItem = doneButton
         
         // Wire it all up
@@ -60,7 +60,7 @@ class TipViewController: UIViewController,
         self.priceCollectionView.dataSource = self
         
         // Prep the store-related notifications
-        let nc: NotificationCenter = .default
+        let nc = NotificationCenter.default
         nc.addObserver(self,
                        selector: #selector(productListReceived),
                        name: NSNotification.Name(rawValue: FONTISMO_CONSTANTS.PAYMENT_NOTIFICATIONS.UPDATED),
@@ -169,7 +169,7 @@ class TipViewController: UIViewController,
     private func setKeyConstraints(_ size: CGSize) {
 
         if #unavailable(iOS 26) {
-            let isPortrait: Bool = size.height > size.width
+            let isPortrait = size.height > size.width
             if !isPortrait {
                 upperLogoConstraint.constant = FONTISMO_CONSTANTS.TIP_LOGO_LANDSCAPE_SEPARATION
                 upperTextConstraint.constant = FONTISMO_CONSTANTS.TIP_TEXT_LANDSCAPE_SEPARATION
@@ -324,7 +324,7 @@ class TipViewController: UIViewController,
      */
     private func processDeferred(_ note: Notification) {
         
-        if let pid: String = self.deferred {
+        if let pid = self.deferred {
             if let userInfo: [AnyHashable: Any] = note.userInfo {
                 if pid == userInfo["pid"] as! String {
                     self.deferred = nil
@@ -351,7 +351,7 @@ class TipViewController: UIViewController,
      */
     func clearCellHighlight() {
 
-        if let tvcv: TipViewCollectionViewCell = self.clickedCell {
+        if let tvcv = self.clickedCell {
             tvcv.isClicked = false
             tvcv.setNeedsDisplay()
             self.clickedCell = nil
@@ -385,16 +385,16 @@ class TipViewController: UIViewController,
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
 
         // Dequeue a generic UICollectionViewCell...
-        let item: UICollectionViewCell = collectionView.dequeueReusableCell(withReuseIdentifier: "com.bps.tip.view.cvi", for: indexPath)
+        let item = collectionView.dequeueReusableCell(withReuseIdentifier: "com.bps.tip.view.cvi", for: indexPath)
         
         // ...and make sure we actually have a TipViewCollectionViewCell
-        guard let tcvc: TipViewCollectionViewCell = item as? TipViewCollectionViewCell else {
+        guard let tcvc = item as? TipViewCollectionViewCell else {
             return item
         }
 
-        let index: Int = indexPath.row
+        let index = indexPath.row
         if index < self.productIcons.count && self.storeController != nil {
-            let product: SKProduct = self.storeController!.availableProducts[index]
+            let product = self.storeController!.availableProducts[index]
             tcvc.iconLabel.text = self.productIcons[index]
             tcvc.priceLabel.text = "\(product.localPrice ?? "0.00")"
             tcvc.product = product
@@ -414,11 +414,11 @@ class TipViewController: UIViewController,
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
 
         if self.clickedCell == nil {
-            let tcvc: TipViewCollectionViewCell = collectionView.cellForItem(at: indexPath) as! TipViewCollectionViewCell
-            if let product: SKProduct = tcvc.product {
+            let tcvc = collectionView.cellForItem(at: indexPath) as! TipViewCollectionViewCell
+            if let product = tcvc.product {
                 if self.storeController != nil && self.storeController!.paymentQueue != nil {
                     // Fire off the payment request
-                    let payment: SKMutablePayment = SKMutablePayment(product: product)
+                    let payment = SKMutablePayment(product: product)
                     payment.quantity = 1
                     self.storeController!.paymentQueue!.add(payment)
 
@@ -441,8 +441,8 @@ class TipViewController: UIViewController,
 
     func updateCollectionViewSize() {
 
-        if let sc: StoreController = self.storeController {
-            if let flowLayout: UICollectionViewFlowLayout = priceCollectionView.collectionViewLayout as? UICollectionViewFlowLayout {
+        if let sc = self.storeController {
+            if let flowLayout = priceCollectionView.collectionViewLayout as? UICollectionViewFlowLayout {
                 flowLayout.itemSize = CGSize(width: self.priceCollectionView.frame.size.width / CGFloat(sc.availableProducts.count + 1), height: self.priceCollectionView.frame.size.height)
                 flowLayout.minimumLineSpacing = 0.0
                 flowLayout.minimumInteritemSpacing = 0.2
@@ -456,7 +456,7 @@ class TipViewController: UIViewController,
      */
     private func showWarning(_ note: String? = nil) {
         
-        var message: String = "You can’t give a tip at this time. Please try again later."
+        var message = "You can’t give a tip at this time. Please try again later."
         if note != nil {
             message = note!
         }

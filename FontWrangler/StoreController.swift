@@ -65,7 +65,7 @@ final class StoreController: NSObject,
     func validateProductIdentifiers() {
         
         self.productRequest = SKProductsRequest(productIdentifiers: Set(self.productIdentifiers))
-        if let skpr: SKProductsRequest = self.productRequest {
+        if let skpr = self.productRequest {
             // Set the instance as the request delegate, and start a request for products
             skpr.delegate = self
             skpr.start()
@@ -85,7 +85,7 @@ final class StoreController: NSObject,
     func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
 
         self.availableProducts.removeAll()
-        for item: String in self.productIdentifiers {
+        for item in self.productIdentifiers {
             for nitem: SKProduct in response.products {
                 if nitem.productIdentifier == item {
                     self.availableProducts.append(nitem)
@@ -133,10 +133,10 @@ final class StoreController: NSObject,
      */
     func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
         
-        var purchaseState: String = ""
-        var doFinishTransaction: Bool = false
+        var purchaseState = ""
+        var doFinishTransaction = false
         
-        for transaction: SKPaymentTransaction in transactions {
+        for transaction in transactions {
             let userInfo: [AnyHashable: Any] = ["pid": transaction.payment.productIdentifier]
             switch transaction.transactionState {
                 case .purchasing:

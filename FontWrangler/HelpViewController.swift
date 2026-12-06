@@ -46,7 +46,7 @@ final class HelpViewController: UIViewController,
 
         let storyboard = UIStoryboard(name: "Main", bundle: nil)
         for i in 0..<FONTISMO_CONSTANTS.HELP_PAGE_COUNT {
-            let hpvc: HelpPageViewController = storyboard.instantiateViewController(withIdentifier: "help.page.view") as! HelpPageViewController
+            let hpvc = storyboard.instantiateViewController(withIdentifier: "help.page.view") as! HelpPageViewController
             hpvc.index = i
             pageViewControllers.append(hpvc)
         }
@@ -111,7 +111,7 @@ final class HelpViewController: UIViewController,
 
     func pageViewController(_ pageViewController: UIPageViewController, viewControllerBefore viewController: UIViewController) -> UIViewController? {
         
-        let hpvc: HelpPageViewController = viewController as! HelpPageViewController
+        let hpvc = viewController as! HelpPageViewController
         
         if hpvc.index == 0 {
             // Return nil to indicate we can't go any further
@@ -125,7 +125,7 @@ final class HelpViewController: UIViewController,
 
     func pageViewController(_ pageViewController: UIPageViewController, viewControllerAfter viewController: UIViewController) -> UIViewController? {
         
-        let hpvc: HelpPageViewController = viewController as! HelpPageViewController
+        let hpvc = viewController as! HelpPageViewController
         
         if hpvc.index == FONTISMO_CONSTANTS.HELP_PAGE_COUNT - 1 {
             // Return nil to indicate we can't go any further
