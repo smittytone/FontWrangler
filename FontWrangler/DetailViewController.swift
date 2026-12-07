@@ -38,13 +38,8 @@ class DetailViewController: UIViewController,
 
         didSet {
             // When set, update the view immediately
-            if Thread.isMainThread {
-                self.configureView()
-            } else {
-                DispatchQueue.main.sync {
-                    self.configureView()
-                }
-            }
+            // NOTE This is only set by view controllers, ie. on the main thread
+            self.configureView()
         }
     }
 
@@ -263,29 +258,26 @@ class DetailViewController: UIViewController,
      */
     private func queryInstall() {
 
-        // FROM 2.1.0
-        // Make sure this UI update code runs on the main thread
-        DispatchQueue.main.async(qos: .userInteractive) {
-            // Create and present an alert with two buttons
-            if let cf = self.currentFamily {
-                let alert = UIAlertController(title: "",
-                                              message: "This typeface family is not installed. Dynamic previews are not enabled for uninstalled typefaces. Would you like to install \(cf.name) now?",
-                                              preferredStyle: .alert)
+        // NOTE Called from `viewDidAppear()`, ie. on the main thread
+        // Create and present an alert with two buttons
+        if let cf = self.currentFamily {
+            let alert = UIAlertController(title: "",
+                                          message: "This typeface family is not installed. Dynamic previews are not enabled for uninstalled typefaces. Would you like to install \(cf.name) now?",
+                                          preferredStyle: .alert)
 
-                // Add choice: YES
-                var alertButton = UIAlertAction(title: "Yes", style: .default) { (action) in
-                    // Install the font
-                    self.installCurrentFamily()
-                }
-                alert.addAction(alertButton)
-
-                // Add choice: NO
-                alertButton = UIAlertAction(title: "No", style: .cancel, handler: nil)
-                alert.addAction(alertButton)
-
-                // Show the alert
-                self.present(alert, animated: true, completion: nil)
+            // Add choice: YES
+            var alertButton = UIAlertAction(title: "Yes", style: .default) { (action) in
+                // Install the font
+                self.installCurrentFamily()
             }
+            alert.addAction(alertButton)
+
+            // Add choice: NO
+            alertButton = UIAlertAction(title: "No", style: .cancel, handler: nil)
+            alert.addAction(alertButton)
+
+            // Show the alert
+            self.present(alert, animated: true, completion: nil)
         }
     }
 
@@ -298,17 +290,10 @@ class DetailViewController: UIViewController,
         
         if let cf = self.currentFamily {
             // Show the download status panel (this view only)
-            if Thread.isMainThread {
-                self.downloadView.doShow()
-            } else {
-                DispatchQueue.main.sync {
-                    self.downloadView.doShow()
-                }
-            }
+            self.downloadView.doShow()
 
             // Get the current family
-            self.mvc!.currentInstallCount = 1
-            self.mvc!.getOneFontFamily(cf)
+            self.mvc!.installFamily(cf)
         }
     }
 
@@ -417,15 +402,9 @@ class DetailViewController: UIViewController,
      */
     func doCancelInstall() {
         
-        // FROM 2.1.0
-        // Make sure this UI changing function runs on the main thread
-        if Thread.isMainThread {
-            self.downloadView.doHide(true)
-        } else {
-            DispatchQueue.main.sync {
-                self.downloadView.doHide(true)
-            }
-        }
+        // FROM 2.3.0
+        // Called by the main actor-isolated font registration code, so already on the main thread
+        self.downloadView.doHide(true)
     }
 
 

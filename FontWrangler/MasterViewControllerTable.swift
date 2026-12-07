@@ -174,7 +174,7 @@ extension MasterViewController {
                 alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Non-default action"),
                                               style: .destructive,
                                               handler: { (action) in
-                    self.removeAll()
+                    self.removeAllFamilies()
                 }))
 
                 self.present(alert, animated: true, completion: nil)
@@ -194,7 +194,7 @@ extension MasterViewController {
                 self.showAlert("All Typefaces Installed", "You have already installed all of the available typefaces.")
             } else {
                 // Install any remaining fonts
-                self.installAll(self)
+                self.InstallAllFamilies(self)
             }
 
             handler(true)
@@ -231,7 +231,7 @@ extension MasterViewController {
                 // Configure a 'Remove' action -- only one item affected: the table view cell's family
                 action = UIContextualAction(style: .destructive, title: "") { (theAction, theView, handler) in
                     // Remove the single, row-referenced font
-                    self.removeOneFontFamily(family)
+                    self.removeFamily(family)
                     handler(true)
                 }
                 action.image = UIImage(systemName: "trash")
@@ -239,7 +239,7 @@ extension MasterViewController {
                 // Configure an 'Add' action -- only one item affected: the table view cell's
                 action = UIContextualAction(style: .normal, title: "") { (theAction, theView, handler) in
                     // Install the single, row-referenced font
-                    self.getOneFontFamily(family)
+                    self.installFamily(family)
                     handler(true)
                 }
                 action.image = UIImage(systemName: "square.and.arrow.down")

@@ -54,15 +54,13 @@ final class RetrievalView: UIView {
     func doHide(_ now: Bool = false) {
 
         if !now {
-            _  = Timer.scheduledTimer(withTimeInterval: 1.2,
-                                      repeats: false,
-                                      block: { (firedTimer) in
-                DispatchQueue.main.async(qos: .userInteractive) {
-                    self.downloadProgress.stopAnimating()
-                    self.isHidden = true
-                } /* END OF CLOSURE */
-            } /* END OF CLOSURE */
-            )
+            // FROM 2.3.0 -- Use Swift Concurrency
+            // Views are main actor-isolated, so this task resumes on the main thread
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                self.downloadProgress.stopAnimating()
+                self.isHidden = true
+            }
         } else {
             self.downloadProgress.stopAnimating()
             self.isHidden = true

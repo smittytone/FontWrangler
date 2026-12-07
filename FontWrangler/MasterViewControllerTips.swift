@@ -47,8 +47,10 @@ extension MasterViewController {
      */
     internal func makeRequest(_ currentVersion: String) {
 
-        let twoSecondsFromNow = DispatchTime.now() + 2.0
-        DispatchQueue.main.asyncAfter(deadline: twoSecondsFromNow, qos: .userInteractive) { [navigationController] in
+        // FROM 2.3.0 -- Use Swift Concurrency
+        // This task inherits the main actor, so it resumes on the main thread
+        Task { [navigationController] in
+            try? await Task.sleep(for: .seconds(2.0))
             if navigationController?.topViewController is MasterViewController {
                 // Show the rating request dialog if 'self' is present
                 // FROM 2.2.0 Update to iOS 14 API
@@ -74,29 +76,29 @@ extension MasterViewController {
     @objc
     internal func doRequestReview() {
 
+        // NOTE Called by gesture recognizers, ie. on the main thread. Setting `reviewAlert`
+        //      immediately also stops repeated gesture calls presenting more than one alert
         if self.reviewAlert == nil {
-            DispatchQueue.main.async(qos: .userInteractive) {
-                self.reviewAlert = UIAlertController(title: "Would you like to rate or review this app?",
-                                              message: "If you have found Fontismo useful, please consider writing a short App Store review.",
-                                              preferredStyle: .alert)
+            self.reviewAlert = UIAlertController(title: "Would you like to rate or review this app?",
+                                          message: "If you have found Fontismo useful, please consider writing a short App Store review.",
+                                          preferredStyle: .alert)
 
-                self.reviewAlert?.addAction(UIAlertAction(title: NSLocalizedString("Not Now", comment: "Default action"),
-                                              style: .default,
-                                              handler: { (_) in
-                    self.reviewAlert = nil
-                }))
+            self.reviewAlert?.addAction(UIAlertAction(title: NSLocalizedString("Not Now", comment: "Default action"),
+                                          style: .default,
+                                          handler: { (_) in
+                self.reviewAlert = nil
+            }))
 
-                self.reviewAlert?.addAction(UIAlertAction(title: NSLocalizedString("Yes, Please", comment: "Default action"),
-                                              style: .default,
-                                              handler: { (_) in
-                    self.reviewAlert = nil
-                    self.doReview()
-                }))
+            self.reviewAlert?.addAction(UIAlertAction(title: NSLocalizedString("Yes, Please", comment: "Default action"),
+                                          style: .default,
+                                          handler: { (_) in
+                self.reviewAlert = nil
+                self.doReview()
+            }))
 
-                self.present(self.reviewAlert!,
-                             animated: true,
-                             completion: nil)
-            }
+            self.present(self.reviewAlert!,
+                         animated: true,
+                         completion: nil)
         }
     }
 

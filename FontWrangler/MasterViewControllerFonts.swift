@@ -298,11 +298,9 @@ extension MasterViewController  {
             var setCount = 0
             for registeredDescriptor in registeredDescriptors {
                 if let fontName = CTFontDescriptorCopyAttribute(registeredDescriptor, kCTFontNameAttribute) as? String {
-
 #if DEBUG
                     print("CoreText Font Manager says '\(fontName)' is registered...")
 #endif
-
                     for font in self.fonts {
                         // Match against PostScript name
                         if font.psname == fontName {
@@ -313,7 +311,6 @@ extension MasterViewController  {
 #if DEBUG
                             print("  ...and matched for '\(font.name)'")
 #endif
-
                             break
                         }
                     }
@@ -363,29 +360,30 @@ extension MasterViewController  {
      NOTE Set to `@objc` because it's called as a selector.
      */
     @objc
-    func installAll(_ sender: Any) {
-        
-        if self.families.count > 0 {
-            // FROM 2.1.0
-            self.currentInstallCount = 0
-            for family in self.families {
-                if !family.fontsAreInstalled && family.progress == nil {
-                    self.currentInstallCount += 1
-                }
-            }
+    internal func InstallAllFamilies(_ sender: Any) {
 
-            // FROM 2.1.0
-            // The lists of families and fonts are so large, we need to spawn a thread for this
-            DispatchQueue(label: FONTISMO_CONSTANTS.ASYNC_QUEUE_ID).async {
-                for family in self.families {
-                    if !family.fontsAreInstalled && family.progress == nil {
-                        // If the family is not marked as installed,
-                        // assume it is not downloaded (it might be
-                        // present) and attempt to get it
-                        self.getOneFontFamily(family)
+        // If a family is not marked as installed, assume it is not
+        // downloaded (it might be present) and attempt to get it
+        let pendingFamilies = self.families.filter { !$0.fontsAreInstalled && $0.progress == nil }
+        if pendingFamilies.isEmpty {
+            return
+        }
+
+        // FROM 2.3.0 -- Use Swift Concurrency
+        // The downloads and registrations take place in system processes, so these
+        // tasks run on the main actor and simply suspend while awaiting each outcome
+        self.isActive = true
+        Task {
+            await withTaskGroup(of: Void.self) { group in
+                for family in pendingFamilies {
+                    group.addTask {
+                        await self.acquireFamily(family)
                     }
                 }
             }
+
+            // All families have now been processed, whatever their outcome
+            self.finishInstalls()
         }
     }
 
@@ -393,50 +391,64 @@ extension MasterViewController  {
     /**
      Uninstall all available fonts.
      */
-    internal func removeAll() {
+    internal func removeAllFamilies() {
 
-        if self.families.count > 0 {
-            // FROM 2.1.0
-            // The lists of families and fonts are so large, we need to spawn a thread for this
-            self.currentInstallCount = 0
-            DispatchQueue(label: FONTISMO_CONSTANTS.ASYNC_QUEUE_ID).async {
-                // Assemble font descriptors for each of the family's fonts.
-                // These will be passed to the API for deregistration.
-                var fontDescs = [UIFontDescriptor]()
-                for family in self.families {
-                    if family.fontsAreDownloaded {
-                        // Update the family's state information
-                        family.fontsAreInstalled = false
-                        family.fontsAreDownloaded = false
-                        self.currentInstallCount += 1
+        // Assemble the PostScript names of each family's fonts.
+        // These will be passed to the API for deregistration.
+        // FROM 2.3.0 -- This is done on the main thread as it's quick
+        //               and it updates state that the UI reads
+        var postScriptNames = [String]()
+        for family in self.families {
+            if family.fontsAreDownloaded {
+                // Update the family's state information
+                family.fontsAreInstalled = false
+                family.fontsAreDownloaded = false
 
-                        if let fontIndices = family.fontIndices {
-                            for fontIndex in fontIndices {
-                                let font = self.fonts[fontIndex]
+                if let fontIndices = family.fontIndices {
+                    for fontIndex in fontIndices {
+                        let font = self.fonts[fontIndex]
+                        postScriptNames.append(font.psname)
 
-                                // Font Descriptors take POSTSCRIPT NAMES
-                                let fontDesc = UIFontDescriptor(name: font.psname, size: 48.0)
-                                fontDescs.append(fontDesc)
-
-                                // Update the font's state information
-                                font.isInstalled = false
-                                font.isDownloaded = false
-                            }
-                        }
+                        // Update the font's state information
+                        font.isInstalled = false
+                        font.isDownloaded = false
                     }
                 }
-
-                if fontDescs.count > 0 {
-                    // Unregister the fonts via the API
-                    CTFontManagerUnregisterFontDescriptors(fontDescs as CFArray,
-                                                           .persistent,
-                                                           self.familyDeregistrationHandler)
-                }
-
-                // FROM 1.1.1
-                // Add the number of fonts removed to the current total
-                self.totalInstallCount += fontDescs.count
             }
+        }
+
+        if postScriptNames.isEmpty {
+            return
+        }
+
+        // FROM 1.1.1
+        // Add the number of fonts removed to the current total
+        self.totalInstallCount += postScriptNames.count
+
+        // FROM 2.3.0 -- Use Swift Concurrency
+        self.isActive = true
+        Task {
+            await self.deregisterFonts(postScriptNames)
+        }
+    }
+
+
+    /**
+     Acquire a single font family resource using on-demand, and register it.
+
+     Callers that install a single family use this. It marks the app as busy,
+     and tidies up once the family has been processed.
+
+     - Parameters:
+        - family The FontFamily to retrieve.
+     */
+    internal func installFamily(_ family: FontFamily) {
+
+        // FROM 2.3.0 -- Use Swift Concurrency
+        self.isActive = true
+        Task {
+            await self.acquireFamily(family)
+            self.finishInstalls()
         }
     }
 
@@ -444,14 +456,12 @@ extension MasterViewController  {
     /**
      Remove a single font family.
      */
-    func removeOneFontFamily(_ family: FontFamily) {
-
-        self.isActive = true
+    internal func removeFamily(_ family: FontFamily) {
 
         if let fontIndices = family.fontIndices {
             // Iterate the family's fonts, clearing their flags and adding their
-            // FontDescriptors to the array we'll use to deregister them
-            var fontDescs = [UIFontDescriptor]()
+            // PostScript names to the array we'll use to deregister them
+            var psNames = [String]()
             family.fontsAreInstalled = false
             family.fontsAreDownloaded = false
 
@@ -459,16 +469,14 @@ extension MasterViewController  {
                 let font = self.fonts[fontIndex]
                 font.isInstalled = false
                 font.isDownloaded = false
-
-                // Font Descriptors take the POSTSCRIPT NAME
-                let fontDesc = UIFontDescriptor(name: font.psname, size: 48.0)
-                fontDescs.append(fontDesc)
+                psNames.append(font.psname)
             }
 
-            // Deregister the fonts using the API
-            CTFontManagerUnregisterFontDescriptors(fontDescs as CFArray,
-                                                   .persistent,
-                                                   self.familyDeregistrationHandler)
+            // FROM 2.3.0 -- Use Swift Concurrency
+            self.isActive = true
+            Task {
+                await self.deregisterFonts(psNames)
+            }
         }
 
         // FROM 1.1.1
@@ -478,94 +486,100 @@ extension MasterViewController  {
 
 
     /**
-     Acquire a single font family resource using on-demand.
+     Acquire a single font family resource using on-demand, then register its fonts.
+
+     FROM 2.3.0 -- Use Swift Concurrency. This runs on the main actor: the download and
+     registration are performed by system processes, so awaiting them doesn't block the UI.
 
      - Parameters:
         - family The FontFamily to retrieve.
      */
-    func getOneFontFamily(_ family: FontFamily) {
+    internal func acquireFamily(_ family: FontFamily) async {
 
-        self.isActive = true
+        // Retain the asset request until registration is complete,
+        // so the downloaded resources remain accessible
+        var fontRequest: NSBundleResourceRequest? = nil
 
         if !family.fontsAreDownloaded {
 #if DEBUG
             print("Family '\(family.name)' not downloaded")
 #endif
-            // The fsmily's font resource has not been downloaded so get its asset catalog tag
+            // The family's font resource has not been downloaded so get its asset catalog tag
             // ('family.tag') and assemble an asset request
             let tags: Set<String> = Set([family.tag])
-            let fontRequest = NSBundleResourceRequest(tags: tags)
+            let request = NSBundleResourceRequest(tags: tags)
+            fontRequest = request
 
-            // Store the progress recorder and update the UI on
-            // the main thread so the Activity Indicator is shown
-            family.progress = fontRequest.progress
-            updateFontListOnMainThread()
+            // Store the progress recorder and update the UI
+            // so the Activity Indicator is shown
+            family.progress = request.progress
+            self.updateFontList()
 
-            // Set a timeout timer on this family-specific request
-            family.timer = Timer.scheduledTimer(withTimeInterval: FONTISMO_CONSTANTS.TIMEOUTS.FONT_DOWNLOAD,
-                                                repeats: false,
-                                                block: self.downloadTimeoutHandler)
+            // Set a timeout on this family-specific request. Cancelling the
+            // request's progress causes `beginAccessingResources()` to throw.
+            // The task returns `true` if the timeout was triggered.
+            let timeout = Task { () -> Bool in
+                try? await Task.sleep(for: .seconds(FONTISMO_CONSTANTS.TIMEOUTS.FONT_DOWNLOAD))
+                if Task.isCancelled {
+                    return false
+                }
 
-            fontRequest.beginAccessingResources { (error) in
+                request.progress.cancel()
+                return true
+            }
+
+            do {
+                try await request.beginAccessingResources()
+                timeout.cancel()
+            } catch {
+                // NOTE Item not downloaded if an error is thrown, eg. in Airplane Mode or on timeout
+                timeout.cancel()
+                let didTimeOut = await timeout.value
+                NSLog("[ERROR] \(error.localizedDescription)")
+
                 // Stop the main display activity indicator for this family
-                // This will reflected in the main UI when `updateFontList()` is called
                 family.progress = nil
-                /* FROM 2.1.0
-                DispatchQueue.main.async {
-                    self.updateFontList()
+
+                if didTimeOut {
+                    self.showAlert("Sorry!", "Fontismo could not access the requested typeface because it could not connect to the App Store. Please check your Internet connection and try again.")
+                } else {
+                    self.showAlert("Sorry!", "Fontismo could not access the requested typeface because it was unable to connect to the App Store. Please check your Internet connection and try again.\n(\(error.localizedDescription))")
                 }
-                */
 
-                // Check for a download error
-                if error != nil {
-                    // Handle errors
-                    // NOTE #1 Item not downloaded if 'error' != nil
-                    // NOTE #2 Not sure if this ever gets called... app usually timeouts
-                    //         It does get called if we download in Airplane Mode.
-                    NSLog("[ERROR] \(error!.localizedDescription)")
-
-                    // Zap the associated timer early
-                    if family.timer != nil {
-                        family.timer!.invalidate()
-                        family.timer = nil
-                    }
-
-                    // FROM 1.2.0
-                    // Turn off the detail view controller's progress indicator
-                    DispatchQueue.main.async(qos: .userInteractive) {
-                        self.showAlert("Sorry!", "Fontismo could not access the requested typeface because it was unable to connect to the App Store. Please check your Internet connection and try again.\n(\(error!.localizedDescription))")
-
-                        if let dvc = self.detailViewController, !dvc.downloadView.isHidden {
-                            dvc.downloadView.doHide()
-                        }
-
-                        // Update the main font list
-                        self.updateFontList()
-                    } /* END OF CLOSURE */
-
-                    return
+                // FROM 1.2.0
+                // Turn off the detail view controller's progress indicator
+                if let dvc = self.detailViewController, !dvc.downloadView.isHidden {
+                    dvc.downloadView.doHide(didTimeOut)
                 }
+
+                // Update the main font list
+                self.updateFontList()
+                return
+            }
 #if DEBUG
-                print("Family '\(family.name)' downloaded")
+            print("Family '\(family.name)' downloaded")
 #endif
-                // Keep the downloaded file around permanently, ie.
-                // until the app is deleted
-                Bundle.main.setPreservationPriority(1.0, forTags: tags)
+            // Stop the main display activity indicator for this family
+            // This will reflected in the main UI when `updateFontList()` is called
+            family.progress = nil
 
-                // Update the font's state
-                family.fontsAreDownloaded = true
+            // Keep the downloaded file around permanently, i.e., until the app is deleted
+            Bundle.main.setPreservationPriority(1.0, forTags: tags)
 
-                // Register the font with the OS
-                self.registerFontFamily(family)
-            } /* END OF CLOSURE */
+            // Update the font's state
+            family.fontsAreDownloaded = true
         } else {
             // Font family should already be downloaded
 #if DEBUG
             print("Family '\(family.name)' already downloaded")
 #endif
-            // Register the font with the OS
-            registerFontFamily(family)
         }
+
+        // Register the font with the OS
+        await self.registerFamily(family)
+
+        // Registration is complete so we no longer need access to the resources
+        fontRequest?.endAccessingResources()
     }
 
 
@@ -577,18 +591,12 @@ extension MasterViewController  {
      - Parameters:
         - family The Font Family to register.
      */
-    func registerFontFamily(_ family: FontFamily) {
+    func registerFamily(_ family: FontFamily) async {
 
         if let fontIndices = family.fontIndices {
             // FROM 2.1.0
             // Change the retrieval view text
-            if Thread.isMainThread {
-                self.detailViewController?.downloadView.doShow("Registering...")
-            } else {
-                DispatchQueue.main.sync {
-                    self.detailViewController?.downloadView.doShow("Registering...")
-                }
-            }
+            self.detailViewController?.downloadView.doShow("Registering...")
 
             // Add the fonts' FILE NAMEs to 'fontNames'
             var fontNames = [String]()
@@ -600,13 +608,54 @@ extension MasterViewController  {
             print("Registering family '\(family.name)'...")
 #endif
             // Register the family's fonts using the API
-            // NOTE Outcome is operated asynchronously
             self.totalInstallCount += 1
-            CTFontManagerRegisterFontsWithAssetNames(fontNames as CFArray,
-                                                     nil,
-                                                     .persistent,
-                                                     true,
-                                                     self.familyRegistrationHandler)
+            let errors = await Self.registerFonts(named: fontNames)
+#if DEBUG
+            print("Font registration operation complete")
+#endif
+            for error in errors {
+                NSLog("[ERROR] \(error.localizedDescription)")
+
+                // FROM 2.0.0
+                // Check for user cancellation
+                // FROM 2.3.0 -- Check the error code, not the (localized) description
+                if error.domain == (kCTFontManagerErrorDomain as String) && error.code == CTFontManagerError.cancelledByUser.rawValue {
+                    self.detailViewController?.doCancelInstall()
+                    break
+                }
+
+                // Post a warning
+                self.showAlert("Sorry!", "Fontismo had a problem registering typeface \(family.name).\n(\(error.localizedDescription)).")
+            }
+
+            // Update the fonts' status and update the UI
+            self.updateFontList()
+        }
+    }
+
+
+    /**
+     Complete an install operation: mark the app as idle, refresh
+     the detail view and, if appropriate, request a review.
+
+     FROM 2.3.0 -- Replaces the 'done' handling in the old registration callback.
+     */
+    func finishInstalls() {
+
+        // Mark the process as done
+        self.isActive = false
+
+        // Show the font on the detail view, if it's up
+        if let dvc = self.detailViewController {
+            dvc.configureView()
+        }
+
+        // FROM 1.1.1
+        // Check if we need to run a review prompt
+        if self.totalInstallCount > FONTISMO_CONSTANTS.REVIEW_TRIGGER_INSTALL_COUNT {
+            self.totalInstallCount = 0
+            UserDefaults.standard.set(self.totalInstallCount, forKey: FONTISMO_CONSTANTS.PREFS_KEYS.FONT_INSTALL_COUNT)
+            self.requestReview()
         }
     }
 
@@ -625,9 +674,6 @@ extension MasterViewController  {
 #endif
         // Use the font data to set the familiies' status
         var installedCount = 0
-#if DEBUG
-        print("\(self.families.count) families listed")
-#endif
         for (i, family) in self.families.enumerated() {
             // Familities fonts have been downloaed - have they been installed?
             // The number of font installations should match the number of
@@ -651,15 +697,10 @@ extension MasterViewController  {
                 let count = String(format:"%03d", i + 1)
                 print("\(family.isNew ? "*" : " ") \(count). Family '\(family.name)': downloads: \(downloaded), installs: \(installed) of \(fontIndices.count). Style: \(family.style), serif: \(family.isSerif ? "YES" : "NO")")
 #endif
-                // Turn of progress and/or timers if they're still active
+                // Turn off progress if it's still active
                 if fontIndices.count == installed {
                     if family.progress != nil {
                         family.progress = nil
-                    }
-
-                    if family.timer != nil {
-                        family.timer!.invalidate()
-                        family.timer = nil
                     }
                 }
             }
@@ -685,180 +726,103 @@ extension MasterViewController  {
 
         // Update the families' status the UI
         // FROM 2.1.0 but only when we didn't initiate the change
-        if !self.isActive {
-            updateFontListOnMainThread()
-        }
-    }
-
-
-    /**
-     A system-defined callback triggered in response to system-level font registration
-     and re-registrations - see `installFonts()` and `uninstallFonts()`.
-
-     Typically, we register multiple fonts because we call registration on a per-family basis.
-     So this will be called multiple times, but `done` should be `true` only on the last of these.
-
-     An empty array indicates no errors. Each error reference will contain a CFArray of font asset names
-     corresponding to kCTFontManagerErrorFontAssetNameKey. These represent the font asset names that were
-     not successfully registered. Note, the handler may be called multiple times during the registration process.
-     The done parameter will be set to true when the registration process has completed.
-     The handler should return `false` if the operation is to be stopped.
-     This may be desirable after receiving an error.
-     */
-    func familyRegistrationHandler(_ cfErrors: CFArray, _ done: Bool) -> Bool {
-
-        // Process any errors passed in
-        let nsErrors = cfErrors as NSArray
-        if nsErrors.count > 0 {
-            for anyError in nsErrors {
-                // For now, just print the error
-                // TODO better error handling
-                let nsError = anyError as! NSError
-                NSLog("[ERROR] \(nsError.localizedDescription)")
-
-                // Get the error-generating font's name
-                // FROM 2.0.0 we also check if `errFont` is an array, as it will be in the case
-                // when a family contains multiple fonts.
-                let errFont = nsError.userInfo[kCTFontManagerErrorFontAssetNameKey as String]
-                let family: FontFamily
-                if let fontName = errFont as? String {
-                    family = self.familyFromFontName(fontName)
-                } else if let fontNames = errFont as? [String] {
-                    family = self.familyFromFontName(fontNames[0])
-                } else {
-                    family = FontFamily()
-                    family.name = "unknown"
-                }
-
-                // FROM 2.0.0
-                // Check for user cancellation
-                if nsError.localizedDescription.hasPrefix("The operation was cancelled") {
-                    DispatchQueue.main.async(qos: .userInteractive) {
-                        if let dvc = self.detailViewController {
-                            dvc.doCancelInstall()
-                        }
-                    } /* END OF CLOSURE*/
-
-                    // Invalidate the install timer so we don't get a time-out alert
-                    family.timer?.invalidate()
-                    return false
-                }
-
-                // Post a warning
-                self.showAlert("Sorry!", "Fontismo had a problem registering typeface \(family.name).\n(\(nsError.localizedDescription)).")
-            }
-        }
-
-        // System sets 'done' to true on the final call (according to the header file) but may be for
-        // each font registration in the set passed to `CTFontManagerRegisterFontsWithAssetNames()`
-        if done {
-#if DEBUG
-            print("Font registration operation complete")
-#endif
-            // FROM 2.1.0
-            // Make sure UI updating takes place on the main thread
-            DispatchQueue.main.async(qos: .userInteractive) {
-                // Update the fonts' status and update the UI
-                // NOTE Have to do all families becuase we can't know
-                //      which family has been registered
-                self.updateFontList()
-
-                // Have we got to the last family on the list?
-                self.currentInstallCount -= 1
-                if self.currentInstallCount < 1 {
-                    // Yes we have, so mark the process as done
-                    self.isActive = false
-
-                    // Show the font on the detail view, if it's up
+        Task {
+            @MainActor in
+                if !self.isActive {
+                    self.updateFontList()
                     if let dvc = self.detailViewController {
                         dvc.configureView()
                     }
-
-                    // FROM 1.1.1
-                    // Check if we need to run a review prompt
-                    if self.totalInstallCount > FONTISMO_CONSTANTS.REVIEW_TRIGGER_INSTALL_COUNT {
-                        self.totalInstallCount = 0
-                        UserDefaults.standard.set(self.totalInstallCount, forKey: FONTISMO_CONSTANTS.PREFS_KEYS.FONT_INSTALL_COUNT)
-                        self.requestReview()
-                    }
-                }
-            } /* END OF CLOSURE */
+            }
         }
+    }
 
-        // Signal OK to continue processing registrations
-        return true
+
+    // MARK: - Font Registration Functions
+
+    /**
+     Register fonts by asset name.
+
+     FROM 2.3.0 -- Wraps `CTFontManagerRegisterFontsWithAssetNames()`, whose handler is called
+     on a system queue, possibly multiple times. It returns once the system signals completion.
+     This is `nonisolated` so the handler is not assumed to run on the main actor; it only
+     touches local state.
+
+     - Parameters:
+        - names The fonts' asset (file) names.
+
+     - Returns Any errors reported by the system. An empty array indicates success.
+     */
+    nonisolated private static func registerFonts(named names: [String]) async -> [NSError] {
+
+        await withCheckedContinuation { continuation in
+            var errors = [NSError]()
+            CTFontManagerRegisterFontsWithAssetNames(names as CFArray, nil, .persistent, true) { (cfErrors, done) in
+                errors += (cfErrors as NSArray).compactMap { $0 as? NSError }
+                if done {
+                    continuation.resume(returning: errors)
+                }
+
+                // Always continue, so that the final 'done' call is guaranteed to arrive
+                return true
+            }
+        }
     }
 
 
     /**
-     A system-defined callback triggered in response to system-level font registration
-     and re-registrations - see `installFonts()` and `uninstallFonts()`.`
+     Deregister the specified fonts, then update the UI.
+
+     FROM 2.3.0 -- Use Swift Concurrency.
+
+     - Parameters:
+        - postScriptNames The PostScript names of the fonts to remove.
      */
-    internal func familyDeregistrationHandler(_ cfErrors: CFArray, _ done: Bool) -> Bool {
+    internal func deregisterFonts(_ postScriptNames: [String]) async {
 
-        // Process any errors passed in
-        let nsErrors = cfErrors as NSArray
-        if nsErrors.count > 0 {
-            for anyError in nsErrors {
-                // For now, just print the error
-                let nsError = anyError as! NSError
-                NSLog("[ERROR] \(nsError.localizedDescription)")
-            }
-
-            // As recommended, return false on error to
-            // halt further processing
-            return false
+        let errors = await Self.unregisterFonts(named: postScriptNames)
+        for error in errors {
+            // For now, just log the error
+            NSLog("[ERROR] \(error.localizedDescription)")
         }
-
-        // System sets 'done' to true on the final call
-        // (according to the header file)
-        if done {
 #if DEBUG
-            print("Font deregistration operation complete")
+        print("Font deregistration operation complete")
 #endif
-            // Update the fonts' status to match the system,
-            // save, and update the UI
-            self.currentInstallCount -= 1
-            if self.currentInstallCount < 1 {
-                updateFontListOnMainThread()
-                self.isActive = false
-            }
+        // Update the fonts' status to match the system,
+        // save, and update the UI
+        self.isActive = false
+        self.updateFontList()
+        if let dvc = self.detailViewController {
+            dvc.configureView()
         }
-
-        // Signal OK to continue processing deregistrations
-        return true
     }
 
 
     /**
-     The download timer has fired: we have exceeded the download timeout period.
+     Deregister fonts by PostScript name.
+
+     FROM 2.3.0 -- Wraps `CTFontManagerUnregisterFontDescriptors()`, as `registerFonts(named:)`.
+
+     - Parameters:
+        - psNames The fonts' PostScript names.
+
+     - Returns Any errors reported by the system. An empty array indicates success.
      */
-    internal func downloadTimeoutHandler(_ firedTimer: Timer) {
+    nonisolated private static func unregisterFonts(named psNames: [String]) async -> [NSError] {
 
-        // Find the family associated with the fired timer
-        for aFamily in self.families {
-            if let familyTimer = aFamily.timer {
-                if familyTimer == firedTimer {
-                    aFamily.timer = nil
-                    aFamily.progress = nil
+        // Font Descriptors take POSTSCRIPT NAMES
+        let fontDescs = psNames.map { UIFontDescriptor(name: $0, size: 48.0) }
 
-                    DispatchQueue.main.async(qos: .userInteractive) {
-                        if !aFamily.fontsAreDownloaded {
-                            self.showAlert("Sorry!", "Fontismo could not access the requested typeface because it could not connect to the App Store. Please check your Internet connection and try again.")
-                        }
-
-                        // FROM 1.2.0
-                        // Turn off the detail view controller's progress indicator
-                        if let dvc = self.detailViewController, !dvc.downloadView.isHidden {
-                            dvc.downloadView.doHide(true)
-                        }
-
-                        // Update the typeface table
-                        self.updateFontList()
-                    } /* END OF CLOSURE */
-
-                    break
+        return await withCheckedContinuation { continuation in
+            var errors = [NSError]()
+            CTFontManagerUnregisterFontDescriptors(fontDescs as CFArray, .persistent) { (cfErrors, done) in
+                errors += (cfErrors as NSArray).compactMap { $0 as? NSError }
+                if done {
+                    continuation.resume(returning: errors)
                 }
+
+                // Always continue, so that the final 'done' call is guaranteed to arrive
+                return true
             }
         }
     }
@@ -892,32 +856,6 @@ extension MasterViewController  {
             if let fontIndices = family.fontIndices {
                 for fontIndex in fontIndices {
                     if fontIndex == index {
-                        return family
-                    }
-                }
-            }
-        }
-        
-        // ERROR
-        return self.families[0]
-    }
-
-
-    /**
-     Using font's PostScript name, identify its family and and return it.
-
-     - Parameters:
-        - psname The PostScript name of one of the family's fonts.
-
-     - Returns The named font's Font Family.
-     */
-    internal func familyFromFontName(_ psname: String) -> FontFamily {
-        
-        for family in self.families {
-            if let fontIndices = family.fontIndices {
-                for fontIndex in fontIndices {
-                    let font = self.fonts[fontIndex]
-                    if font.psname == psname {
                         return family
                     }
                 }

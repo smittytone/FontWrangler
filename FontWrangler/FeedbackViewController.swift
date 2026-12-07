@@ -191,23 +191,22 @@ class FeedbackViewController: UIViewController,
             self.sendFeedbackError()
         } else {
             // The comment was submitted successfully, so thank the user
-            DispatchQueue.main.async(qos: .userInteractive) {
-                self.connectionProgress.stopAnimating()
+            // NOTE The session's delegate queue is the main queue, so we're already on the main thread
+            self.connectionProgress.stopAnimating()
 
-                let alert = UIAlertController(title: "Thanks For Your Feedback!",
-                                              message: "Your comments have been received and we’ll take a look at them shortly.",
-                                              preferredStyle: .alert)
+            let alert = UIAlertController(title: "Thanks For Your Feedback!",
+                                          message: "Your comments have been received and we’ll take a look at them shortly.",
+                                          preferredStyle: .alert)
 
-                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
-                                              style: .default,
-                                              handler: { (action) in
-                    // Dismiss the FeedbackViewController now we're done
-                    self.dismiss(animated: true, completion: nil)
-                }))
-                
-                // Present the thanks
-                self.present(alert, animated: true, completion: nil)
-            }
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
+                                          style: .default,
+                                          handler: { (action) in
+                // Dismiss the FeedbackViewController now we're done
+                self.dismiss(animated: true, completion: nil)
+            }))
+
+            // Present the thanks
+            self.present(alert, animated: true, completion: nil)
         }
     }
 
@@ -222,19 +221,18 @@ class FeedbackViewController: UIViewController,
      */
     func sendFeedbackError() {
 
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.connectionProgress.stopAnimating()
-            
-            let alert = UIAlertController(title: "Feedback Could Not Be Sent",
-                                          message: "Unfortunately, your comments could not be send at this time. Please try again later.",
-                                          preferredStyle: .alert)
+        // NOTE All callers are on the main thread: the session's delegate queue is the main queue
+        self.connectionProgress.stopAnimating()
 
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
-                                          style: .default,
-                                          handler: nil))
+        let alert = UIAlertController(title: "Feedback Could Not Be Sent",
+                                      message: "Unfortunately, your comments could not be send at this time. Please try again later.",
+                                      preferredStyle: .alert)
 
-            self.present(alert, animated: true, completion: nil)
-        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
+                                      style: .default,
+                                      handler: nil))
+
+        self.present(alert, animated: true, completion: nil)
     }
 
 

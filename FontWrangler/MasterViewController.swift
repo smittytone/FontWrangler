@@ -80,7 +80,6 @@ final class MasterViewController: UITableViewController,
         .viewOptions: 0
     ]
     // FROM 2.1.0
-    internal var currentInstallCount: Int = 0
     internal var isActive: Bool = false
     // FROM 2.2.0
     internal var reviewAlert: UIAlertController? = nil
@@ -649,18 +648,17 @@ final class MasterViewController: UITableViewController,
      Update the UI on the main thread.
 
      This function usually called from callbacks.
-     */
+     
     func updateFontListOnMainThread() {
 
         DispatchQueue.main.async(qos: .userInteractive) {
             self.updateFontList()
-
             if let dvc = self.detailViewController {
                 dvc.configureView()
             }
         }
     }
-
+    */
 
     /**
      Generic alert display function which ensures
@@ -671,17 +669,21 @@ final class MasterViewController: UITableViewController,
         - message The alert body text.
      */
     internal func showAlert(_ title: String, _ message: String) {
-        
-         DispatchQueue.main.async(qos: .userInteractive) {
-            let alert = UIAlertController(title: title,
-                                          message: message,
-                                          preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
-                                          style: .default,
-                                          handler: nil))
-            self.present(alert,
-                         animated: true,
-                         completion: nil)
+
+        // FROM 2.3.0 -- Use Swift Concurrency
+        // NOTE Presentation is deferred so it doesn't clash with
+        //      any UI update or transition the caller is in the middle of
+        Task {
+            @MainActor in
+                let alert = UIAlertController(title: title,
+                                              message: message,
+                                              preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
+                                              style: .default,
+                                              handler: nil))
+                self.present(alert,
+                             animated: true,
+                             completion: nil)
         }
     }
 
@@ -699,18 +701,21 @@ final class MasterViewController: UITableViewController,
      */
     internal func showFancyAlert(_ title: NSAttributedString, _ message: String) {
         
-        DispatchQueue.main.async(qos: .userInteractive) {
-            let alert = UIAlertController(title: "",
-                                          message: message,
-                                          preferredStyle: .alert)
-            alert.setValue(title, forKey: "attributedTitle")
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
-                                          style: .default,
-                                          handler: nil))
-            
-            self.present(alert,
-                         animated: true,
-                         completion: nil)
+        // FROM 2.3.0 -- Use Swift Concurrency
+        // NOTE Presentation is deferred, as per `showAlert()`
+        Task {
+            @MainActor in
+                let alert = UIAlertController(title: "",
+                                              message: message,
+                                              preferredStyle: .alert)
+                alert.setValue(title, forKey: "attributedTitle")
+                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
+                                              style: .default,
+                                              handler: nil))
+
+                self.present(alert,
+                             animated: true,
+                             completion: nil)
         }
     }
 

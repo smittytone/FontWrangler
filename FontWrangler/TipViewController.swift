@@ -232,20 +232,21 @@ class TipViewController: UIViewController,
     @objc
     func productListReceived(_ note: Notification) {
 
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.onAsyncReturn()
+        Task {
+            @MainActor in
+                self.onAsyncReturn()
 
-            if let sc = self.storeController {
-                if !sc.availableProducts.isEmpty {
-                    self.showProductList()
-                    return
+                if let sc = self.storeController {
+                    if !sc.availableProducts.isEmpty {
+                        self.showProductList()
+                        return
+                    }
                 }
-            }
 
-            // Fall through to error: hide the Product list
-            // and show a warning
-            self.hideProductList()
-            self.showWarning("Fontismo can’t retrieve tip options right now. Please try again later.")
+                // Fall through to error: hide the Product list
+                // and show a warning
+                self.hideProductList()
+                self.showWarning("Fontismo can’t retrieve tip options right now. Please try again later.")
         }
     }
 
@@ -257,11 +258,12 @@ class TipViewController: UIViewController,
     @objc
     func storeFailure(_ note: Notification) {
 
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.onAsyncReturn()
-            self.processDeferred(note)
-            self.hideProductList()
-            self.showWarning("You weren’t able to give a tip at this time. Please try to donate again later.")
+        Task {
+            @MainActor in
+                self.onAsyncReturn()
+                self.processDeferred(note)
+                self.hideProductList()
+                self.showWarning("You weren’t able to give a tip at this time. Please try to donate again later.")
         }
     }
 
@@ -273,9 +275,10 @@ class TipViewController: UIViewController,
     @objc
     func storeCancel(_ note: Notification) {
 
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.onAsyncReturn()
-            self.processDeferred(note)
+        Task {
+            @MainActor in
+                self.onAsyncReturn()
+                self.processDeferred(note)
         }
     }
 
@@ -287,17 +290,21 @@ class TipViewController: UIViewController,
     @objc
     func purchaseDeferred(_ note: Notification) {
 
-        // Record the payment ID...
-        if let userInfo: [AnyHashable: Any] = note.userInfo {
-            self.deferred = userInfo["pid"] as? String
-            self.deferTime = Date(timeIntervalSinceNow: 0.0)
-        }
-        
-        // ...and then deactivate the Product List
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.clearCellHighlight()
-            self.hideProductList()
-            self.showAlert("Thank You!", "Fontismo will wait for the payment to be authorised.")
+        // FROM 2.3.0 -- Use Swift Concurrency
+        // NOTE Store notifications may be posted off the main thread, so
+        //      update state as well as the UI on the main actor
+        Task {
+            @MainActor in
+                // Record the payment ID...
+                if let userInfo: [AnyHashable: Any] = note.userInfo {
+                    self.deferred = userInfo["pid"] as? String
+                    self.deferTime = Date(timeIntervalSinceNow: 0.0)
+                }
+
+                // ...and then deactivate the Product List
+                self.clearCellHighlight()
+                self.hideProductList()
+                self.showAlert("Thank You!", "Fontismo will wait for the payment to be authorised.")
         }
     }
 
@@ -309,11 +316,12 @@ class TipViewController: UIViewController,
     @objc
     func showThankYou(_ note: Notification) {
 
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.processDeferred(note)
-            self.onAsyncReturn()
-            self.hideProductList()
-            self.showThanks()
+        Task {
+            @MainActor in
+                self.processDeferred(note)
+                self.onAsyncReturn()
+                self.hideProductList()
+                self.showThanks()
         }
     }
 
@@ -484,27 +492,28 @@ class TipViewController: UIViewController,
      */
     private func showAlert(_ title: String, _ message: String, _ doExit: Bool = false) {
 
-        DispatchQueue.main.async(qos: .userInteractive) {
-            let alert = UIAlertController(title: title,
-                                          message: message,
-                                          preferredStyle: .alert)
+        Task {
+            @MainActor in
+                let alert = UIAlertController(title: title,
+                                              message: message,
+                                              preferredStyle: .alert)
 
-            // Set the exit closure: it just closes the view controller
-            let outHandler: ((UIAlertAction) -> Void) = { action in
-                self.doDone(self)
-            }
+                // Set the exit closure: it just closes the view controller
+                let outHandler: ((UIAlertAction) -> Void) = { action in
+                    self.doDone(self)
+                }
 
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
-                                          style: .default,
-                                          handler: (!doExit ? nil : outHandler)))
+                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"),
+                                              style: .default,
+                                              handler: (!doExit ? nil : outHandler)))
             
-            // In case this is called while the view
-            // has no preseting parent
-            if self.view.superview != nil {
-                self.present(alert,
-                             animated: true,
-                             completion: nil)
-            }
+                // In case this is called while the view
+                // has no preseting parent
+                if self.view.superview != nil {
+                    self.present(alert,
+                                 animated: true,
+                                 completion: nil)
+                }
         }
     }
 }

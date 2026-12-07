@@ -37,8 +37,9 @@ class FontFamily {
     var fontsAreInstalled: Bool         = false          // Are all the family's fonts installed?
     var fontIndices: [Int]?             = nil            // Array of the indices within the main fonts array
                                                          // of the member fonts of this family
-    var progress: Progress?             = nil            // Progress instances used during font installation
-    var timer: Timer?                   = nil            // Timer instance used to timeout installation
+    var progress: Progress?             = nil            // Progress instances used during font installation.
+                                                         // This is a proxy for 'installation taking place'
+    //var timer: Timer?                   = nil            // Timer instance used to timeout installation REMOVED 2.3.0
     // FROM 1.2.0
     var isNew: Bool                     = false
     // FROM 2.0.0
