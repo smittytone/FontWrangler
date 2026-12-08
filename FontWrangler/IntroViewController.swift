@@ -92,7 +92,7 @@ final class IntroViewController: UIViewController {
         // Remove the placeholder and replace it with an image insertion (the image is the one supplied)
         let imageAttachment = NSTextAttachment()
         imageAttachment.image = image
-        let result = NSMutableAttributedString(attributedString: text)
+        let result = text
         result.replaceCharacters(in: NSRange(index...index, in: text.string),
                                  with: NSAttributedString(attachment: imageAttachment))
         return result

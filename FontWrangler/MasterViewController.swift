@@ -645,22 +645,6 @@ final class MasterViewController: UITableViewController,
     // MARK: - Utility Functions
 
     /**
-     Update the UI on the main thread.
-
-     This function usually called from callbacks.
-     
-    func updateFontListOnMainThread() {
-
-        DispatchQueue.main.async(qos: .userInteractive) {
-            self.updateFontList()
-            if let dvc = self.detailViewController {
-                dvc.configureView()
-            }
-        }
-    }
-    */
-
-    /**
      Generic alert display function which ensures
      the alert is actioned on the main thread.
 

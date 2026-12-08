@@ -39,7 +39,6 @@ class FontFamily {
                                                          // of the member fonts of this family
     var progress: Progress?             = nil            // Progress instances used during font installation.
                                                          // This is a proxy for 'installation taking place'
-    //var timer: Timer?                   = nil            // Timer instance used to timeout installation REMOVED 2.3.0
     // FROM 1.2.0
     var isNew: Bool                     = false
     // FROM 2.0.0
@@ -50,6 +49,7 @@ class FontFamily {
 
 
     // MARK: Private Properties
+    
     private var version: String         = "1.0.0"        // Record version number - used to check for fields added later
                                                          // NOTE This is NOT the app version number
 }
