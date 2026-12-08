@@ -142,7 +142,6 @@ class DetailViewController: UIViewController,
 
         // FROM 2.0.0
         // Turn off the indicator and hide
-        // Turn off the indicator and hide
         if !dloadView.isHidden {
             dloadView.doHide()
         }
