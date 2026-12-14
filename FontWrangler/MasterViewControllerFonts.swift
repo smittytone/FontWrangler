@@ -360,7 +360,24 @@ extension MasterViewController  {
      NOTE Set to `@objc` because it's called as a selector.
      */
     @objc
-    internal func InstallAllFamilies(_ sender: Any) {
+    internal func installAllFamilies(_ sender: Any) {
+
+        if self.isActive {
+            // Downloading one or all fonts
+            if self.installAll {
+                // Already running this, so bail quietly
+                return
+            }
+
+            // Only a single font is being installed, so queue up a pending Install All operation
+            // This is the only place this should be set (i.e., when a single font is being installed
+            // and the user quickly clicks Install All)
+            if !self.pendAll {
+                self.pendAll = true
+            }
+
+            return
+        }
 
         // If a family is not marked as installed, assume it is not
         // downloaded (it might be present) and attempt to get it
@@ -373,6 +390,7 @@ extension MasterViewController  {
         // The downloads and registrations take place in system processes, so these
         // tasks run on the main actor and simply suspend while awaiting each outcome
         self.isActive = true
+        self.installAll = true
         Task {
             await withTaskGroup(of: Void.self) { group in
                 for family in pendingFamilies {
@@ -444,8 +462,14 @@ extension MasterViewController  {
      */
     internal func installFamily(_ family: FontFamily) {
 
-        // FROM 2.3.0 -- Use Swift Concurrency
+         if self.installAll {
+            showAlert("You’re already installing all typefaces", "The typeface you just selected is being installed from a previous action.")
+            return
+        }
+
         self.isActive = true
+
+        // FROM 2.3.0 -- Use Swift Concurrency
         Task {
             await self.acquireFamily(family)
             self.finishInstalls()
@@ -642,12 +666,25 @@ extension MasterViewController  {
      */
     func finishInstalls() {
 
+        // If we're here from an Install All update that state
+        if self.installAll {
+            self.installAll = false
+        }
+
         // Mark the process as done
         self.isActive = false
 
         // Show the font on the detail view, if it's up
         if let dvc = self.detailViewController {
             dvc.configureView()
+        }
+
+        // If we're here after a single install quickly followed by an Instal All,
+        // trigger the pending Install All operation and exit immediately
+        if self.pendAll {
+            self.pendAll = false
+            installAllFamilies(self)
+            return
         }
 
         // FROM 1.1.1
@@ -695,7 +732,7 @@ extension MasterViewController  {
                 installedCount += (family.fontsAreInstalled ? 1 : 0)
 #if DEBUG
                 let count = String(format:"%03d", i + 1)
-                print("\(family.isNew ? "*" : " ") \(count). Family '\(family.name)': downloads: \(downloaded), installs: \(installed) of \(fontIndices.count). Style: \(family.style), serif: \(family.isSerif ? "YES" : "NO")")
+                print("\(family.isNew ? "NEW" : "   ") \(count). Family '\(family.name)': downloads: \(downloaded), installs: \(installed) of \(fontIndices.count). Style: \(family.style), serif: \(family.isSerif ? "YES" : "NO")")
 #endif
                 // Turn off progress if it's still active
                 if fontIndices.count == installed {

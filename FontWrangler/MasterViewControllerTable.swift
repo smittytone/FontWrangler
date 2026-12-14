@@ -194,7 +194,7 @@ extension MasterViewController {
                 self.showAlert("All Typefaces Installed", "You have already installed all of the available typefaces.")
             } else {
                 // Install any remaining fonts
-                self.InstallAllFamilies(self)
+                self.installAllFamilies(self)
             }
 
             handler(true)

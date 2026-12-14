@@ -85,6 +85,9 @@ final class MasterViewController: UITableViewController,
     internal var reviewAlert: UIAlertController? = nil
     internal var searchString = ""
     internal var toggleSearchAction: UIAction? = nil
+    // FROM 2.3.0
+    internal var installAll: Bool = false
+    internal var pendAll: Bool = false
 
 
     // MARK: - Private Instance Constants
