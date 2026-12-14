@@ -2,6 +2,7 @@
 
 - 2.3.1 *Unreleased*
     - Begin Migration to Swift 5 concurrency. No user-facing changes.
+    - Manage overlapping installs, single over all, and all over single.
     - Correct specific UI textual inconsistencies.
 - 2.3.0 *4 December 2026*
     - **Breaking Change** The minimum supported iOS is now 17.6 (2023).
