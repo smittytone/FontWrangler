@@ -1,9 +1,9 @@
 ## Release Notes ##
 
-- 2.3.0 *Unreleased*
-    - **Breaking Change** The minimum supported iOS is now 17.x (2023).
+- 2.3.0 *4 December 2026*
+    - **Breaking Change** The minimum supported iOS is now 17.6 (2023).
     - Adjustments for iOS 27.
-- *28 September 2025*
+- 2.2.0 *28 September 2025*
     - Initial support for iOS 26.
     - Add Search bar to filter typefaces by name.
     - Minimum supported iOS version is now 14.0 (2020).
