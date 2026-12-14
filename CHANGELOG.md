@@ -1,5 +1,8 @@
 ## Release Notes ##
 
+- 2.3.1 *Unreleased*
+    - Begin Migration to Swift 5 concurrency. No user-facing changes.
+    - Correct specific UI textual inconsistencies.
 - 2.3.0 *4 December 2026*
     - **Breaking Change** The minimum supported iOS is now 17.6 (2023).
     - Adjustments for iOS 27.
